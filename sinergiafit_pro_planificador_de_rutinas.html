@@ -1,0 +1,1941 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SinergiaFit Pro - Planificador de Rutinas</title>
+    <!-- Tailwind CSS para el diseño premium y responsive -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Ocultar scrollbars estéticamente */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        
+        /* Animaciones fluidas */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+
+        /* Estilos de impresión profesionales de alta fidelidad */
+        @media print {
+            body {
+                background: white !important;
+                color: black !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-area {
+                display: block !important;
+                width: 100% !important;
+                position: absolute;
+                left: 0;
+                top: 0;
+            }
+            .page-break-inside-avoid {
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans min-h-screen text-slate-800 flex flex-col">
+
+    <!-- MODAL DE MENSAJE PERSONALIZADO (Reemplazo de alert) -->
+    <div id="custom-alert" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[100] flex items-center justify-center p-4 hidden no-print">
+        <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl p-6 text-center animate-fade-in">
+            <div class="text-indigo-600 text-4xl mb-3">🔔</div>
+            <h3 id="custom-alert-title" class="text-md font-bold text-slate-900 mb-2">Notificación</h3>
+            <p id="custom-alert-message" class="text-xs text-slate-600 mb-5 leading-relaxed">Mensaje del sistema.</p>
+            <button onclick="closeCustomAlert()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs py-2.5 rounded-xl transition">
+                Entendido
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL DE CONFIRMACIÓN PERSONALIZADO (Reemplazo de confirm) -->
+    <div id="custom-confirm" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[100] flex items-center justify-center p-4 hidden no-print">
+        <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl p-6 text-center animate-fade-in">
+            <div class="text-rose-500 text-4xl mb-3">⚠️</div>
+            <h3 id="custom-confirm-title" class="text-md font-bold text-slate-900 mb-2">¿Confirmar Acción?</h3>
+            <p id="custom-confirm-message" class="text-xs text-slate-600 mb-5 leading-relaxed">Esta acción no se puede deshacer.</p>
+            <div class="flex gap-2">
+                <button id="custom-confirm-cancel-btn" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs py-2.5 rounded-xl transition">
+                    Cancelar
+                </button>
+                <button id="custom-confirm-ok-btn" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs py-2.5 rounded-xl transition">
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- HEADER / NAVEGACIÓN -->
+    <header class="bg-indigo-950 text-white shadow-md no-print shrink-0">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row items-center justify-between min-h-[4rem] py-3 gap-4">
+                <div class="flex items-center space-x-3">
+                    <span class="text-2xl">⚡</span>
+                    <div>
+                        <h1 class="text-lg font-black tracking-wider text-indigo-100">SINERGIAFIT PRO</h1>
+                        <p class="text-[10px] text-indigo-300 font-medium">Preparación Física de Alto Rendimiento</p>
+                    </div>
+                </div>
+                
+                <nav class="flex flex-wrap gap-1 bg-indigo-900/50 p-1.5 rounded-xl text-xs font-semibold">
+                    <button id="btn-tab-admin" onclick="switchTab('tab-admin')" class="tab-btn bg-indigo-600 text-white px-3.5 py-2 rounded-lg transition duration-150">
+                        👥 Clientes
+                    </button>
+                    <button id="btn-tab-rutinas" onclick="switchTab('tab-rutinas')" class="tab-btn text-indigo-200 hover:text-white px-3.5 py-2 rounded-lg transition duration-150">
+                        📋 Diseñar Rutina
+                    </button>
+                    <button id="btn-tab-ejercicios" onclick="switchTab('tab-ejercicios')" class="tab-btn text-indigo-200 hover:text-white px-3.5 py-2 rounded-lg transition duration-150">
+                        💪 Catálogo de Ejercicios
+                    </button>
+                    <button id="btn-tab-dashboard" onclick="switchTab('tab-dashboard')" class="tab-btn text-indigo-200 hover:text-white px-3.5 py-2 rounded-lg transition duration-150">
+                        📊 Panel Admin & Backup
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-grow max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 no-print">
+        
+        <!-- PESTAÑA 1: ADMINISTRACIÓN DE CLIENTES -->
+        <section id="tab-admin" class="tab-content block animate-fade-in">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                
+                <!-- Formulario de Registro / Edición -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 lg:col-span-1">
+                    <h2 class="text-lg font-bold text-slate-900 mb-3 flex items-center gap-2">
+                        <span>📝 Ficha del Deportista</span>
+                    </h2>
+                    <p class="text-xs text-slate-500 mb-4">Ingresa la información básica y antecedentes clínicos para el análisis físico e IMC automático.</p>
+                    
+                    <form id="form-cliente" onsubmit="guardarCliente(event)" class="space-y-4">
+                        <input type="hidden" id="edit-cliente-id">
+                        
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Fecha de Alta</label>
+                            <input type="date" id="cli-fecha" required class="w-full px-3 py-2 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-slate-50">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Nombre</label>
+                                <input type="text" id="cli-nombre" placeholder="Ej: Juan" required class="w-full px-3 py-2 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-slate-50">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Apellido</label>
+                                <input type="text" id="cli-apellido" placeholder="Ej: Pérez" required class="w-full px-3 py-2 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-slate-50">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Edad (Años)</label>
+                                <input type="number" id="cli-edad" placeholder="28" required min="1" max="120" class="w-full px-3 py-2 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-slate-50">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Peso (kg)</label>
+                                <input type="number" step="0.1" id="cli-peso" placeholder="72.5" required min="10" max="300" class="w-full px-3 py-2 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-slate-50">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Altura (cm)</label>
+                                <input type="number" id="cli-altura" placeholder="175" required min="50" max="250" class="w-full px-3 py-2 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-slate-50">
+                            </div>
+                        </div>
+
+                        <!-- Registro de Lesiones -->
+                        <div class="bg-rose-50 p-3 rounded-xl border border-rose-100">
+                            <span class="block text-xs font-bold text-rose-800 mb-2">⚠️ Historial de Lesiones / Molestias</span>
+                            <div class="grid grid-cols-2 gap-2 text-xs">
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="checkbox" id="les-muneca" class="rounded text-rose-600 focus:ring-rose-500">
+                                    <span>Muñeca</span>
+                                </label>
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="checkbox" id="les-codo" class="rounded text-rose-600 focus:ring-rose-500">
+                                    <span>Codo</span>
+                                </label>
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="checkbox" id="les-hombro" class="rounded text-rose-600 focus:ring-rose-500">
+                                    <span>Hombro</span>
+                                </label>
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="checkbox" id="les-cintura" class="rounded text-rose-600 focus:ring-rose-500">
+                                    <span>Cintura / Lumbar</span>
+                                </label>
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="checkbox" id="les-rodilla" class="rounded text-rose-600 focus:ring-rose-500">
+                                    <span>Rodilla</span>
+                                </label>
+                                <label class="flex items-center space-x-2 cursor-pointer">
+                                    <input type="checkbox" id="les-tobillo" class="rounded text-rose-600 focus:ring-rose-500">
+                                    <span>Tobillo</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2 rounded-xl transition duration-150 text-sm">
+                            💾 Guardar Ficha
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Listado de Clientes Registrados -->
+                <div class="lg:col-span-2 space-y-4">
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-lg font-bold text-slate-900">👥 Deportistas Activos</h2>
+                            <span id="client-count" class="text-xs bg-indigo-100 text-indigo-800 py-1 px-3 rounded-full font-semibold">0 Registrados</span>
+                        </div>
+                        
+                        <div id="lista-clientes" class="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[550px] overflow-y-auto pr-1">
+                            <!-- Inyección dinámica de clientes -->
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- PESTAÑA 2: CREADOR DE RUTINAS -->
+        <section id="tab-rutinas" class="tab-content hidden animate-fade-in">
+            
+            <!-- Selección Inicial de Cliente / Alerta preventiva -->
+            <div id="rutina-no-client-alert" class="bg-indigo-50 border border-indigo-200 text-indigo-900 p-8 rounded-2xl flex flex-col items-center text-center space-y-3">
+                <span class="text-4xl">📋</span>
+                <h3 class="text-lg font-bold">¡Planifica un entrenamiento!</h3>
+                <p class="text-sm text-indigo-700 max-w-md">Para estructurar o modificar rutinas de ejercicios, primero selecciona o registra un deportista desde la pestaña de Clientes.</p>
+                <button onclick="switchTab('tab-admin')" class="bg-indigo-600 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-indigo-700 transition">
+                    Ver Clientes
+                </button>
+            </div>
+
+            <!-- Panel de Creación Activo -->
+            <div id="rutina-creador-activo" class="hidden space-y-6">
+                <!-- Encabezado Clínico del Cliente Seleccionado -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <div>
+                        <span class="text-xs font-bold text-indigo-600 uppercase tracking-widest">Planificando para:</span>
+                        <h2 id="routine-client-name" class="text-2xl font-black text-slate-900">--</h2>
+                        <div class="flex flex-wrap gap-2 mt-2">
+                            <span id="routine-client-age" class="text-xs bg-slate-100 text-slate-700 px-2.5 py-1 rounded">Edad: --</span>
+                            <span id="routine-client-imc" class="text-xs px-2.5 py-1 rounded">IMC: --</span>
+                        </div>
+                    </div>
+
+                    <!-- Alertas de Lesiones del Cliente -->
+                    <div id="routine-client-injuries" class="flex flex-wrap gap-1.5 max-w-md">
+                        <!-- Badges de lesiones del deportista -->
+                    </div>
+
+                    <!-- Acciones del Planificador -->
+                    <div class="flex gap-2 w-full md:w-auto">
+                        <button onclick="abrirModalImpresion()" class="flex-1 md:flex-initial bg-indigo-600 text-white font-semibold text-sm px-4 py-2.5 rounded-xl hover:bg-indigo-700 transition flex items-center justify-center gap-2">
+                            🖨️ Imprimir Rutina
+                        </button>
+                        <button onclick="cambiarClienteActivo()" class="flex-1 md:flex-initial bg-slate-100 text-slate-700 font-semibold text-sm px-4 py-2.5 rounded-xl hover:bg-slate-200 transition">
+                            Cambiar Cliente
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SECCIÓN GESTIÓN DE RUTINAS DEL CLIENTE -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                        <div class="flex-grow w-full sm:w-auto">
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5">Seleccionar Rutina de este Cliente</label>
+                            <select id="routine-selector" onchange="cambiarRutinaActiva(this.value)" class="w-full px-3 py-2 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-slate-50 font-semibold text-slate-800">
+                                <!-- Opciones de rutinas dinámicas -->
+                            </select>
+                        </div>
+                        <div class="flex flex-wrap gap-2 w-full sm:w-auto self-end">
+                            <button onclick="abrirModalNuevaRutina()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2.5 rounded-xl transition flex items-center gap-1.5">
+                                ➕ Nueva Rutina
+                            </button>
+                            <button onclick="solicitarRenombrarRutina()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2.5 rounded-xl transition">
+                                ✏️ Renombrar
+                            </button>
+                            <button onclick="confirmarEliminarRutina()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold px-3 py-2.5 rounded-xl transition">
+                                🗑️ Eliminar Rutina
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BLOQUES DE ENTRENAMIENTO -->
+                <div id="bloques-ejercicios-rutina" class="grid grid-cols-1 lg:grid-cols-3 gap-6 hidden">
+                    
+                    <!-- FASE 1: CALENTAMIENTO -->
+                    <div class="bg-amber-50/50 p-5 rounded-2xl border border-amber-100 flex flex-col min-h-[400px]">
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="text-md font-bold text-amber-900 flex items-center gap-1.5">
+                                🟥 1. Calentamiento
+                            </span>
+                            <button onclick="abrirSelectorEjercicio('calentamiento')" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold py-1 px-2.5 rounded-lg transition">
+                                + Agregar
+                            </button>
+                        </div>
+                        <div id="routine-list-calentamiento" class="space-y-3 flex-grow">
+                            <!-- Ejercicios agregados -->
+                        </div>
+                    </div>
+
+                    <!-- FASE 2: FASE PRINCIPAL -->
+                    <div class="bg-indigo-50/50 p-5 rounded-2xl border border-indigo-100 flex flex-col min-h-[400px]">
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="text-md font-bold text-indigo-900 flex items-center gap-1.5">
+                                🟦 2. Fase Principal
+                            </span>
+                            <button onclick="abrirSelectorEjercicio('principal')" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold py-1 px-2.5 rounded-lg transition">
+                                + Agregar
+                            </button>
+                        </div>
+                        <div id="routine-list-principal" class="space-y-3 flex-grow">
+                            <!-- Ejercicios agregados -->
+                        </div>
+                    </div>
+
+                    <!-- FASE 3: ESTIRAMIENTO -->
+                    <div class="bg-emerald-50/50 p-5 rounded-2xl border border-emerald-100 flex flex-col min-h-[400px]">
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="text-md font-bold text-emerald-900 flex items-center gap-1.5">
+                                🟩 3. Estiramiento
+                            </span>
+                            <button onclick="abrirSelectorEjercicio('estiramiento')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-1 px-2.5 rounded-lg transition">
+                                + Agregar
+                            </button>
+                        </div>
+                        <div id="routine-list-estiramiento" class="space-y-3 flex-grow">
+                            <!-- Ejercicios agregados -->
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- ALERTA SI NO HAY RUTINAS CREADAS EN ESTE CLIENTE -->
+                <div id="rutina-empty-state" class="bg-slate-100 border border-slate-200 text-slate-700 p-8 rounded-2xl flex flex-col items-center text-center space-y-3">
+                    <span class="text-4xl">📂</span>
+                    <h3 class="text-md font-bold text-slate-800">Este deportista aún no tiene rutinas</h3>
+                    <p class="text-xs text-slate-500 max-w-sm">Haz clic en el botón <strong class="text-emerald-700">"➕ Nueva Rutina"</strong> arriba para empezar a planificar las sesiones.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- PESTAÑA 3: CATÁLOGO DE EJERCICIOS -->
+        <section id="tab-ejercicios" class="tab-content hidden animate-fade-in">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                
+                <!-- Formulario de Creación de Ejercicios -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 lg:col-span-1 h-fit">
+                    <h2 class="text-lg font-bold text-slate-900 mb-3 flex items-center gap-2">
+                        <span>➕ Agregar Ejercicio</span>
+                    </h2>
+                    <p class="text-xs text-slate-500 mb-4">Sube nuevas metodologías al catálogo general. Clasifica el ejercicio por fase, equipamiento y objetivo biológico.</p>
+                    
+                    <form id="form-ejercicio" onsubmit="guardarEjercicio(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Nombre del Ejercicio</label>
+                            <input type="text" id="ej-nombre" placeholder="Ej: Sentadilla con Barra" required class="w-full px-3 py-2 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-slate-50">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Fase del Entrenamiento</label>
+                                <select id="ej-fase" required class="w-full px-3 py-2 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-slate-50 font-medium">
+                                    <option value="calentamiento">1. Calentamiento</option>
+                                    <option value="principal" selected>2. Fase Principal</option>
+                                    <option value="estiramiento">3. Estiramiento</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Máquinas / Equipos</label>
+                                <select id="ej-maquina" required class="w-full px-3 py-2 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-slate-50 font-medium">
+                                    <option value="sin">Sin Máquinas (Corporal)</option>
+                                    <option value="con" selected>Con Máquinas / Cargas</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Zona Corporal / Grupo Muscular</label>
+                            <select id="ej-zona" required class="w-full px-3 py-2 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-slate-50 font-medium">
+                                <option value="Tren Superior">Tren Superior (Pecho, Espalda, Brazos)</option>
+                                <option value="Tren Inferior">Tren Inferior (Cuádriceps, Glúteos, Femorales)</option>
+                                <option value="Zona Media (Core)">Zona Media / Core (Abdomen, Lumbares)</option>
+                                <option value="Movilidad / Flexibilidad">Movilidad / Flexibilidad Articular</option>
+                                <option value="Cardiovascular / Aeróbico">Cardio / Activación General</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Función / Objetivo Principal</label>
+                            <input type="text" id="ej-funcion" placeholder="Ej: Fortalecer glúteos e hipertrofia de cuádriceps" required class="w-full px-3 py-2 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-slate-50">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Forma Correcta (Técnica)</label>
+                            <textarea id="ej-ejecucion" rows="3" placeholder="Describe la técnica: postura inicial, trayectoria del movimiento, respiración..." required class="w-full px-3 py-2 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-slate-50"></textarea>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Enlace a Video (Opcional)</label>
+                            <input type="url" id="ej-video" placeholder="https://www.youtube.com/watch?v=..." class="w-full px-3 py-2 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-slate-50">
+                            <span class="text-[10px] text-slate-400 mt-1 block">Si se deja vacío, se generará una búsqueda automática en YouTube.</span>
+                        </div>
+
+                        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2 rounded-xl transition duration-150 text-sm">
+                            💾 Registrar en Catálogo
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Grilla y Filtros de la Biblioteca -->
+                <div class="lg:col-span-2 space-y-4">
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+                            <h2 class="text-lg font-bold text-slate-900">📚 Biblioteca General de Ejercicios</h2>
+                            
+                            <!-- Filtros dinámicos -->
+                            <div class="flex flex-wrap gap-2 text-xs">
+                                <select id="filter-ejercicios-fase" onchange="renderCatalogoEjercicios()" class="px-2.5 py-1.5 border rounded-lg bg-slate-50 font-medium">
+                                    <option value="todos">Todas las Fases</option>
+                                    <option value="calentamiento">Fase 1: Calentamiento</option>
+                                    <option value="principal">Fase 2: Principal</option>
+                                    <option value="estiramiento">Fase 3: Estiramiento</option>
+                                </select>
+                                <select id="filter-ejercicios-maquina" onchange="renderCatalogoEjercicios()" class="px-2.5 py-1.5 border rounded-lg bg-slate-50 font-medium">
+                                    <option value="todos">Cualquier Equipo</option>
+                                    <option value="con">Con Máquina / Peso</option>
+                                    <option value="sin">Sin Máquina (Corporal)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div id="catalogo-ejercicios-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[600px] overflow-y-auto pr-1">
+                            <!-- Inyección dinámica de ejercicios del catálogo -->
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- PESTAÑA 4: PANEL ADMINISTRATIVO Y GESTIÓN DE BACKUPS -->
+        <section id="tab-dashboard" class="tab-content hidden animate-fade-in space-y-6">
+            <!-- Tarjetas de Estadísticas Clínicas y Operacionales -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-xs flex items-center gap-4">
+                    <div class="bg-indigo-50 text-indigo-600 p-3.5 rounded-xl text-2xl">👥</div>
+                    <div>
+                        <span class="block text-xs text-slate-400 font-bold uppercase tracking-wider">Atletas Activos</span>
+                        <span id="stat-total-clientes" class="text-2xl font-black text-slate-900">0</span>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-xs flex items-center gap-4">
+                    <div class="bg-emerald-50 text-emerald-600 p-3.5 rounded-xl text-2xl">📋</div>
+                    <div>
+                        <span class="block text-xs text-slate-400 font-bold uppercase tracking-wider">Planes de Rutinas</span>
+                        <span id="stat-total-rutinas" class="text-2xl font-black text-slate-900">0</span>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-xs flex items-center gap-4">
+                    <div class="bg-amber-50 text-amber-600 p-3.5 rounded-xl text-2xl">⚖️</div>
+                    <div>
+                        <span class="block text-xs text-slate-400 font-bold uppercase tracking-wider">Promedio IMC</span>
+                        <span id="stat-promedio-imc" class="text-2xl font-black text-slate-900">0.0</span>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-xs flex items-center gap-4">
+                    <div class="bg-rose-50 text-rose-600 p-3.5 rounded-xl text-2xl">⚠️</div>
+                    <div>
+                        <span class="block text-xs text-slate-400 font-bold uppercase tracking-wider">Atletas con Lesión</span>
+                        <span id="stat-con-lesion" class="text-2xl font-black text-slate-900">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel de Herramientas de Backup -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-xs">
+                <h2 class="text-lg font-bold text-slate-900 mb-2 flex items-center gap-2">
+                    <span>💾 Centro de Respaldo y Recuperación (Backups)</span>
+                </h2>
+                <p class="text-xs text-slate-500 mb-4">Exporta o importa el sistema completo para salvaguardar el trabajo clínico de tu consultorio de preparación física.</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <!-- Exportador General -->
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col justify-between">
+                        <div>
+                            <span class="block text-xs font-extrabold text-indigo-950 uppercase mb-1">Backup Base de Datos</span>
+                            <p class="text-[11px] text-slate-500 mb-3">Descarga un respaldo completo que incluye todos los perfiles de deportistas, sus rutinas asociadas y el catálogo completo de ejercicios.</p>
+                        </div>
+                        <button onclick="exportarBackupGlobal()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs py-2 rounded-lg transition mt-2">
+                            📥 Descargar Backup Global
+                        </button>
+                    </div>
+
+                    <!-- Importador General -->
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col justify-between">
+                        <div>
+                            <span class="block text-xs font-extrabold text-emerald-950 uppercase mb-1">Restaurar Base de Datos</span>
+                            <p class="text-[11px] text-slate-500 mb-3">Sube un archivo de backup previamente descargado para restaurar la información o migrarla a un nuevo dispositivo.</p>
+                        </div>
+                        <div>
+                            <input type="file" id="input-import-global" class="hidden" accept=".json" onchange="importarBackupGlobal(event)">
+                            <button onclick="document.getElementById('input-import-global').click()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2 rounded-lg transition mt-2">
+                                📤 Restaurar Backup Global
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Importador de Cliente Individual -->
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col justify-between">
+                        <div>
+                            <span class="block text-xs font-extrabold text-amber-950 uppercase mb-1">Importar Ficha Individual</span>
+                            <p class="text-[11px] text-slate-500 mb-3">Añade un deportista al sistema importando únicamente su archivo de backup individual (.json) sin alterar los clientes existentes.</p>
+                        </div>
+                        <div>
+                            <input type="file" id="input-import-cliente" class="hidden" accept=".json" onchange="importarBackupCliente(event)">
+                            <button onclick="document.getElementById('input-import-cliente').click()" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs py-2 rounded-lg transition mt-2">
+                                👤 Importar Deportista Individual
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabla Consolidada Administrativa de Todos los Clientes -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-xs">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">📊 Consolidado de Datos de Deportistas</h2>
+                        <p class="text-xs text-slate-500">Vista técnica integral con todas las métricas físicas y estado general del alumnado activo.</p>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                                <th class="p-3">Atleta</th>
+                                <th class="p-3">Fecha Alta</th>
+                                <th class="p-3">Edad</th>
+                                <th class="p-3">Antropometría (Peso/Talla)</th>
+                                <th class="p-3">Composición (IMC)</th>
+                                <th class="p-3">Lesiones Registradas</th>
+                                <th class="p-3 text-center">N° Rutinas</th>
+                                <th class="p-3 text-center">Herramientas</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-consolidado-cuerpo" class="divide-y divide-slate-100 text-slate-700">
+                            <!-- Inyección dinámica de filas de atletas -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL 1: BUSCADOR Y CONFIGURADOR DE EJERCICIO PARA LA RUTINA -->
+    <div id="modal-selector-ejercicio" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden no-print">
+        <div class="bg-white w-full max-w-2xl rounded-2xl shadow-xl flex flex-col max-h-[90vh] overflow-hidden animate-fade-in">
+            
+            <div class="p-5 border-b border-slate-100 flex justify-between items-center bg-indigo-50/50">
+                <h3 id="modal-fase-titulo" class="font-black text-slate-900 text-base">Asignar Ejercicio a Rutina</h3>
+                <button onclick="cerrarSelectorEjercicio()" class="text-slate-400 hover:text-slate-600 text-lg font-bold">✕</button>
+            </div>
+
+            <!-- Filtros de búsqueda rápidos dentro del Modal -->
+            <div class="p-4 border-b border-slate-100 bg-slate-50 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input type="text" id="modal-buscar-ejercicio" oninput="filtrarEjerciciosModal()" placeholder="🔎 Buscar por nombre..." class="w-full px-3 py-1.5 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400 text-xs">
+                <select id="modal-filtro-maquina" onchange="filtrarEjerciciosModal()" class="w-full px-2.5 py-1.5 border rounded-xl bg-white text-xs font-semibold">
+                    <option value="todos">Cualquier Implementación</option>
+                    <option value="con">Sólo con Máquina / Peso</option>
+                    <option value="sin">Sólo Corporal (Sin Máquina)</option>
+                </select>
+            </div>
+
+            <!-- Dos columnas internas: Lista a la izquierda, Dosificadores a la derecha -->
+            <div class="flex-grow overflow-y-auto p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                
+                <!-- Listado de Ejercicios Filtrados -->
+                <div>
+                    <span class="block text-[11px] font-extrabold text-slate-400 uppercase tracking-widest mb-2">Selecciona un Ejercicio:</span>
+                    <div id="modal-lista-ejercicios" class="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+                        <!-- Inyección dinámica -->
+                    </div>
+                </div>
+
+                <!-- Formulario de Configuración de Carga (Series, Reps, etc.) -->
+                <div id="modal-config-form" class="bg-slate-50/50 p-4 rounded-xl border border-dashed border-slate-200 flex flex-col justify-between h-fit hidden">
+                    <div>
+                        <span class="block text-[11px] font-extrabold text-slate-400 uppercase tracking-widest mb-3">Dosificación del Esfuerzo:</span>
+                        
+                        <div class="space-y-3 text-xs">
+                            <div>
+                                <label class="block font-bold text-slate-600 mb-1">Series x Repeticiones / Tiempos</label>
+                                <input type="text" id="modal-input-series" placeholder="Ej: 4 series de 10 reps (4x10)" class="w-full px-3 py-2 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block font-bold text-slate-600 mb-1">Pausa de Descanso</label>
+                                    <input type="text" id="modal-input-pausa" placeholder="Ej: 1:30 minutos" class="w-full px-3 py-2 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+                                </div>
+                                <div>
+                                    <label class="block font-bold text-slate-600 mb-1">Intensidad / Carga</label>
+                                    <input type="text" id="modal-input-peso" placeholder="Ej: RPE 8 / 60 kg" class="w-full px-3 py-2 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block font-bold text-slate-600 mb-1">Indicaciones Técnicas Adicionales</label>
+                                <textarea id="modal-input-notas" rows="2" placeholder="Notas sobre el ritmo, tempo o técnica para este cliente..." class="w-full px-3 py-2 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 flex gap-2">
+                        <button onclick="cancelarConfiguracionEjercicio()" class="flex-1 bg-slate-200 text-slate-700 text-xs font-semibold py-2 rounded-xl hover:bg-slate-300 transition">
+                            Atrás
+                        </button>
+                        <button onclick="confirmarAgregarEjercicioARutina()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold py-2 rounded-xl transition">
+                            Asignar
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: CONFIGURACIÓN Y PREVIA DE IMPRESIÓN -->
+    <div id="modal-impresion" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden no-print">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-xl p-6 animate-fade-in">
+            <h3 class="text-lg font-bold text-slate-900 mb-2">🖨️ Formato de Exportación</h3>
+            <p class="text-xs text-slate-500 mb-4">Selecciona qué estilo de plantilla se adecua mejor a la sesión:</p>
+            
+            <div class="space-y-3">
+                <button onclick="realizarImpresion('completa')" class="w-full text-left p-4 border rounded-xl hover:border-indigo-500 hover:bg-indigo-50/50 transition flex items-start gap-3">
+                    <div class="bg-indigo-100 text-indigo-700 p-2.5 rounded-lg text-lg shrink-0">📄</div>
+                    <div>
+                        <span class="block font-bold text-sm text-slate-900">Opción A: Rutina Completa + Ficha Médica</span>
+                        <span class="block text-xs text-slate-500 mt-0.5">Incluye antropometría (edad, peso, talla, IMC detallado), alertas clínicas de lesiones y el plan de entrenamiento estructurado por fases con firmas de conformidad.</span>
+                    </div>
+                </button>
+                
+                <button onclick="realizarImpresion('rutina')" class="w-full text-left p-4 border rounded-xl hover:border-indigo-500 hover:bg-indigo-50/50 transition flex items-start gap-3">
+                    <div class="bg-emerald-100 text-emerald-700 p-2.5 rounded-lg text-lg shrink-0">💪</div>
+                    <div>
+                        <span class="block font-bold text-sm text-slate-900">Opción B: Solo Rutina con Encabezado Limpio</span>
+                        <span class="block text-xs text-slate-500 mt-0.5">Incluye el nombre del deportista, fecha y el cronograma ordenado de entrenamiento. Ideal para llevar al gimnasio o consultar rápidamente en el celular.</span>
+                    </div>
+                </button>
+            </div>
+
+            <div class="mt-6 flex justify-end">
+                <button onclick="cerrarModalImpresion()" class="bg-slate-100 text-slate-700 px-4 py-2 rounded-xl text-sm font-semibold hover:bg-slate-200 transition">
+                    Cancelar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: INGRESO DE NOMBRE DE RUTINA (Creación o Renombrar) -->
+    <div id="modal-nombre-rutina" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden no-print">
+        <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl p-5 animate-fade-in">
+            <h3 id="modal-rutina-title" class="text-md font-bold text-slate-900 mb-2">Crear Nueva Rutina</h3>
+            <p id="modal-rutina-subtitle" class="text-xs text-slate-500 mb-4">Escribe un nombre identificador fácil (Ej: Fuerza - Tren Superior).</p>
+            
+            <input type="text" id="modal-input-rutina-nombre" placeholder="Nombre descriptivo..." class="w-full px-3 py-2 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm mb-4 bg-slate-50 font-medium">
+            
+            <div class="flex justify-end gap-2 text-xs font-semibold">
+                <button onclick="cerrarModalRutina()" class="bg-slate-100 text-slate-700 px-3.5 py-2 rounded-xl hover:bg-slate-200 transition">
+                    Cancelar
+                </button>
+                <button id="modal-rutina-confirm-btn" class="bg-indigo-600 text-white px-4 py-2 rounded-xl hover:bg-indigo-700 transition">
+                    Guardar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONTENEDOR EXCLUSIVO PARA IMPRESIÓN (Visible únicamente en @media print) -->
+    <div id="print-area-wrapper" class="hidden print-area bg-white p-8 text-black">
+        <!-- Inyección dinámica de plantillas físicas -->
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="bg-slate-100 border-t border-slate-200 py-4 text-center text-xs text-slate-400 no-print shrink-0">
+        SinergiaFit Pro © 2026 • Diseñado con rigurosidad técnica para preparadores físicos y entrenadores personales.
+    </footer>
+
+    <!-- LOGICA JAVASCRIPT PRINCIPAL -->
+    <script>
+        // EJERCICIOS POR DEFECTO PRE-CARGADOS EN LA BIBLIOTECA
+        const DEFAULT_EXERCISES = [
+            { id: 'ej-1', nombre: 'Movilidad Articular Dinámica', fase: 'calentamiento', maquina: 'sin', zona: 'Movilidad / Flexibilidad', funcion: 'Movilizar articulaciones principales, aumentar rango articular y temperatura corporal.', ejecucion: 'Rotaciones de tobillos, rodillas, balanceo de cadera, circunducción de hombros y giros de muñeca.', video: '' },
+            { id: 'ej-2', nombre: 'Trote o Caminata Ligera', fase: 'calentamiento', maquina: 'sin', zona: 'Cardiovascular / Aeróbico', funcion: 'Elevación de frecuencia cardíaca e irrigación sanguínea general.', ejecucion: 'Trote a ritmo conversacional suave en el lugar o espacio libre durante 5-8 minutos.', video: '' },
+            { id: 'ej-3', nombre: 'Cinta de Correr (Activación)', fase: 'calentamiento', maquina: 'con', zona: 'Cardiovascular / Aeróbico', funcion: 'Cardio y preparación metabólica inicial controlada.', ejecucion: 'Ajustar cinta a velocidad progresiva de caminata rápida o trote suave, pendiente de 1%.', video: '' },
+            { id: 'ej-4', nombre: 'Sentadilla Goblet con Mancuerna', fase: 'principal', maquina: 'con', zona: 'Tren Inferior', funcion: 'Estimular la fuerza de cuádriceps, glúteos y estabilidad del Core.', ejecucion: 'Sostener una mancuerna o pesa rusa pegada al pecho verticalmente. Bajar cadera manteniendo el torso erguido.', video: '' },
+            { id: 'ej-5', nombre: 'Sentadilla Libre Corporal', fase: 'principal', maquina: 'sin', zona: 'Tren Inferior', funcion: 'Patrón básico de fuerza y movilidad en miembros inferiores.', ejecucion: 'Pies al ancho de hombros, descender la cadera flexionando rodillas sin que colapsen hacia adentro.', video: '' },
+            { id: 'ej-6', nombre: 'Press de Banca con Barra', fase: 'principal', maquina: 'con', zona: 'Tren Superior', funcion: 'Desarrollar fuerza pectoral, deltoides anterior y tríceps.', ejecucion: 'Acostarse en banco plano, tomar la barra al ancho de hombros, bajar de forma controlada al pecho y empujar.', video: '' },
+            { id: 'ej-7', nombre: 'Flexiones de Brazos (Push-ups)', fase: 'principal', maquina: 'sin', zona: 'Tren Superior', funcion: 'Fuerza de empuje horizontal sin cargas externas.', ejecucion: 'Posición de plancha, flexionar codos a 45 grados bajando todo el cuerpo al unísono y empujar.', video: '' },
+            { id: 'ej-8', nombre: 'Remo con Mancuerna a un Brazo', fase: 'principal', maquina: 'con', zona: 'Tren Superior', funcion: 'Fuerza de tracción vertical, dorsal ancho, redondo mayor y bíceps.', ejecucion: 'Apoyar rodilla y mano en banco. Traccionar la mancuerna al costado de la costilla rozando el torso.', video: '' },
+            { id: 'ej-9', nombre: 'Plancha Isométrica', fase: 'principal', maquina: 'sin', zona: 'Zona Media (Core)', funcion: 'Estabilidad lumbopélvica profunda y fuerza isométrica del transverso.', ejecucion: 'Apoyar antebrazos y puntas de pies. Contraer glúteos y abdomen, manteniendo la columna neutral.', video: '' },
+            { id: 'ej-10', nombre: 'Estiramiento de Isquiotibiales', fase: 'estiramiento', maquina: 'sin', zona: 'Movilidad / Flexibilidad', funcion: 'Elongar y relajar la musculatura de la cadena posterior.', ejecucion: 'Sentado con una pierna estirada, inclinarse hacia el pie manteniendo la espalda lo más recta posible.', video: '' },
+            { id: 'ej-11', nombre: 'Estiramiento de Pectoral en Pared', fase: 'estiramiento', maquina: 'sin', zona: 'Movilidad / Flexibilidad', funcion: 'Elongar deltoides anterior y fibras pectorales.', ejecucion: 'Colocar antebrazo en un marco o pared a 90°. Girar el torso en dirección contraria suavemente.', video: '' }
+        ];
+
+        // ESTADO GLOBAL DE LA APP
+        let state = {
+            clients: [],
+            exercises: [],
+            activeClientId: null,
+            activeRoutineId: null,
+            faseActualSeleccionando: null,
+            ejercicioSeleccionadoEnModal: null
+        };
+
+        // HELPER PARA ALERTAS PERSONALIZADAS (REEMPLAZA ALERT)
+        function showCustomAlert(title, message) {
+            document.getElementById('custom-alert-title').innerText = title;
+            document.getElementById('custom-alert-message').innerText = message;
+            document.getElementById('custom-alert').classList.remove('hidden');
+        }
+
+        function closeCustomAlert() {
+            document.getElementById('custom-alert').classList.add('hidden');
+        }
+
+        // HELPER DE CONFIRMACIÓN (REEMPLAZA CONFIRM)
+        let confirmCallback = null;
+
+        function showCustomConfirm(title, message, onConfirm) {
+            document.getElementById('custom-confirm-title').innerText = title;
+            document.getElementById('custom-confirm-message').innerText = message;
+            confirmCallback = onConfirm;
+            document.getElementById('custom-confirm').classList.remove('hidden');
+        }
+
+        function closeCustomConfirm() {
+            document.getElementById('custom-confirm').classList.add('hidden');
+            confirmCallback = null;
+        }
+
+        // Configuración de botones del modal de confirmación
+        document.getElementById('custom-confirm-ok-btn').addEventListener('click', () => {
+            if (confirmCallback) confirmCallback();
+            closeCustomConfirm();
+        });
+
+        document.getElementById('custom-confirm-cancel-btn').addEventListener('click', () => {
+            closeCustomConfirm();
+        });
+
+        // INICIALIZACIÓN DE LA APLICACIÓN
+        window.addEventListener('DOMContentLoaded', () => {
+            cargarDatosDesdeStorage();
+            establecerFechaPorDefecto();
+            renderListaClientes();
+            renderCatalogoEjercicios();
+            actualizarDashboardStats();
+            renderTablaConsolidado();
+        });
+
+        // Asegurar asignación de fecha sin fallos
+        function establecerFechaPorDefecto() {
+            const inputFecha = document.getElementById('cli-fecha');
+            if (inputFecha) {
+                inputFecha.valueAsDate = new Date();
+            }
+        }
+
+        // CONTROLADOR DE PESTAÑAS (TABS)
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+            const activeTab = document.getElementById(tabId);
+            if (activeTab) {
+                activeTab.classList.remove('hidden');
+            }
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-indigo-600', 'text-white');
+                btn.classList.add('text-indigo-200', 'hover:text-white');
+            });
+
+            const activeBtn = document.getElementById(`btn-${tabId}`);
+            if (activeBtn) {
+                activeBtn.classList.add('bg-indigo-600', 'text-white');
+                activeBtn.classList.remove('text-indigo-200', 'hover:text-white');
+            }
+
+            if (tabId === 'tab-rutinas') {
+                verificarYActualizarPlanificadorRutinas();
+            } else if (tabId === 'tab-dashboard') {
+                actualizarDashboardStats();
+                renderTablaConsolidado();
+            }
+        }
+
+        // PERSISTENCIA Y CARGA DE LOCALSTORAGE
+        function cargarDatosDesdeStorage() {
+            const storedClients = localStorage.getItem('sinergiafit_clients');
+            if (storedClients) {
+                try {
+                    state.clients = JSON.parse(storedClients);
+                } catch (e) {
+                    state.clients = [];
+                }
+            } else {
+                state.clients = [];
+            }
+
+            const storedExercises = localStorage.getItem('sinergiafit_exercises');
+            if (storedExercises) {
+                try {
+                    state.exercises = JSON.parse(storedExercises);
+                } catch (e) {
+                    state.exercises = [...DEFAULT_EXERCISES];
+                }
+            } else {
+                state.exercises = [...DEFAULT_EXERCISES];
+                guardarEjerciciosEnStorage();
+            }
+        }
+
+        function guardarClientesEnStorage() {
+            localStorage.setItem('sinergiafit_clients', JSON.stringify(state.clients));
+        }
+
+        function guardarEjerciciosEnStorage() {
+            localStorage.setItem('sinergiafit_exercises', JSON.stringify(state.exercises));
+        }
+
+        // FORMULA MATEMÁTICA: CÁLCULO DE IMC = Peso / Altura (metros)^2
+        function calcularIMC(peso, alturaCm) {
+            const alturaM = alturaCm / 100;
+            if (alturaM <= 0) return 0;
+            return (peso / (alturaM * alturaM)).toFixed(1);
+        }
+
+        function obtenerClasificacionIMC(imc) {
+            if (imc < 18.5) return { text: "Bajo Peso", color: "text-amber-600 bg-amber-50 border-amber-200" };
+            if (imc >= 18.5 && imc < 24.9) return { text: "Peso Saludable", color: "text-emerald-600 bg-emerald-50 border-emerald-200" };
+            if (imc >= 25 && imc < 29.9) return { text: "Sobrepeso", color: "text-orange-600 bg-orange-50 border-orange-200" };
+            return { text: "Obesidad", color: "text-rose-600 bg-rose-50 border-rose-200" };
+        }
+
+        // OPERACIONES DE CLIENTES (FICHA DEPORTIVA)
+        function guardarCliente(event) {
+            event.preventDefault();
+
+            const editId = document.getElementById('edit-cliente-id').value;
+            const fecha = document.getElementById('cli-fecha').value;
+            const nombre = document.getElementById('cli-nombre').value.trim();
+            const apellido = document.getElementById('cli-apellido').value.trim();
+            const edad = parseInt(document.getElementById('cli-edad').value);
+            const peso = parseFloat(document.getElementById('cli-peso').value);
+            const altura = parseInt(document.getElementById('cli-altura').value);
+
+            // Diagnóstico de Lesiones
+            const lesiones = [];
+            if (document.getElementById('les-muneca').checked) lesiones.push('Muñeca');
+            if (document.getElementById('les-codo').checked) lesiones.push('Codo');
+            if (document.getElementById('les-hombro').checked) lesiones.push('Hombro');
+            if (document.getElementById('les-cintura').checked) lesiones.push('Cintura');
+            if (document.getElementById('les-rodilla').checked) lesiones.push('Rodilla');
+            if (document.getElementById('les-tobillo').checked) lesiones.push('Tobillo');
+
+            const imc = calcularIMC(peso, altura);
+
+            if (editId) {
+                // Modo de Edición
+                const idx = state.clients.findIndex(c => c.id === editId);
+                if (idx !== -1) {
+                    state.clients[idx] = {
+                        ...state.clients[idx],
+                        fecha, nombre, apellido, edad, peso, altura, imc, lesiones
+                    };
+                }
+            } else {
+                // Registro Nuevo
+                const nuevoCliente = {
+                    id: 'cli-' + Date.now(),
+                    fecha,
+                    nombre,
+                    apellido,
+                    edad,
+                    peso,
+                    altura,
+                    imc,
+                    lesiones,
+                    rutinas: []
+                };
+                state.clients.unshift(nuevoCliente);
+            }
+
+            guardarClientesEnStorage();
+            resetearFormularioCliente();
+            renderListaClientes();
+            actualizarDashboardStats();
+            renderTablaConsolidado();
+            showCustomAlert("Ficha Guardada", "La información clínica y personal del deportista ha sido guardada correctamente.");
+        }
+
+        function resetearFormularioCliente() {
+            document.getElementById('form-cliente').reset();
+            document.getElementById('edit-cliente-id').value = '';
+            establecerFechaPorDefecto();
+        }
+
+        function renderListaClientes() {
+            const container = document.getElementById('lista-clientes');
+            if (!container) return;
+            container.innerHTML = '';
+            
+            document.getElementById('client-count').innerText = `${state.clients.length} Registrados`;
+
+            if (state.clients.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-1 md:col-span-2 text-center text-slate-500 py-12">
+                        <p class="text-4xl mb-2">📁</p>
+                        <p class="text-sm font-semibold">No hay deportistas registrados todavía.</p>
+                        <p class="text-xs text-slate-400">Ingresa la información física en la ficha de la izquierda.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            state.clients.forEach(c => {
+                const imcInfo = obtenerClasificacionIMC(c.imc);
+                const lesionesBadge = c.lesiones.length > 0 
+                    ? c.lesiones.map(l => `<span class="bg-rose-50 border border-rose-200 text-rose-700 text-[10px] px-2 py-0.5 rounded font-bold">⚠️ ${l}</span>`).join(' ')
+                    : `<span class="bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] px-2 py-0.5 rounded font-bold">Apto Físico Pleno</span>`;
+
+                const totalRutinas = c.rutinas ? c.rutinas.length : 0;
+
+                const card = document.createElement('div');
+                card.className = "bg-slate-50 border border-slate-200 p-4 rounded-xl flex flex-col justify-between hover:border-indigo-300 transition shadow-xs animate-fade-in";
+                card.innerHTML = `
+                    <div>
+                        <div class="flex justify-between items-start mb-2">
+                            <div>
+                                <h3 class="font-bold text-slate-900">${c.nombre} ${c.apellido}</h3>
+                                <span class="text-[10px] text-slate-400">Alta: ${c.fecha}</span>
+                            </div>
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full border ${imcInfo.color}">
+                                IMC ${c.imc}
+                            </span>
+                        </div>
+                        
+                        <div class="grid grid-cols-3 gap-1 bg-white p-2 rounded-lg text-xs text-slate-700 mb-2 border border-slate-100">
+                            <div><span class="text-slate-400 text-[9px] block font-bold uppercase">Edad</span>${c.edad} años</div>
+                            <div><span class="text-slate-400 text-[9px] block font-bold uppercase">Peso</span>${c.peso} kg</div>
+                            <div><span class="text-slate-400 text-[9px] block font-bold uppercase">Altura</span>${c.altura} cm</div>
+                        </div>
+
+                        <div class="flex justify-between items-center mb-3 bg-indigo-50/50 px-2.5 py-1.5 rounded-lg border border-indigo-100/50 text-xs">
+                            <span class="text-[10px] text-indigo-900 font-bold uppercase">Planes Asignados:</span>
+                            <span class="font-extrabold text-indigo-700 bg-white border border-indigo-200 rounded px-2 py-0.5">${totalRutinas}</span>
+                        </div>
+
+                        <div class="mb-3">
+                            <span class="text-[9px] text-slate-400 font-bold block uppercase mb-1">Diagnóstico Articular:</span>
+                            <div class="flex flex-wrap gap-1">${lesionesBadge}</div>
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-200 space-y-1.5 text-xs font-bold">
+                        <button onclick="cargarClienteParaRutina('${c.id}')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-lg text-center transition flex items-center justify-center gap-1.5">
+                            🏋️‍♂️ Planificar Entrenamientos
+                        </button>
+                        <div class="grid grid-cols-3 gap-1">
+                            <button onclick="editarCliente('${c.id}')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 py-1.5 rounded-lg text-center transition">
+                                ✏️ Ficha
+                            </button>
+                            <button onclick="descargarBackupCliente('${c.id}')" class="bg-amber-100 hover:bg-amber-200 text-amber-800 py-1.5 rounded-lg text-center transition border border-amber-200" title="Descargar Backup de este cliente">
+                                📥 Backup
+                            </button>
+                            <button onclick="eliminarCliente('${c.id}')" class="bg-rose-50 hover:bg-rose-100 text-rose-600 py-1.5 rounded-lg text-center transition border border-rose-200">
+                                🗑&nbsp;Borrar
+                            </button>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function editarCliente(id) {
+            const c = state.clients.find(cli => cli.id === id);
+            if (!c) return;
+
+            document.getElementById('edit-cliente-id').value = c.id;
+            document.getElementById('cli-fecha').value = c.fecha;
+            document.getElementById('cli-nombre').value = c.nombre;
+            document.getElementById('cli-apellido').value = c.apellido;
+            document.getElementById('cli-edad').value = c.edad;
+            document.getElementById('cli-peso').value = c.peso;
+            document.getElementById('cli-altura').value = c.altura;
+
+            // Marcadores de lesión
+            document.getElementById('les-muneca').checked = c.lesiones.includes('Muñeca');
+            document.getElementById('les-codo').checked = c.lesiones.includes('Codo');
+            document.getElementById('les-hombro').checked = c.lesiones.includes('Hombro');
+            document.getElementById('les-cintura').checked = c.lesiones.includes('Cintura');
+            document.getElementById('les-rodilla').checked = c.lesiones.includes('Rodilla');
+            document.getElementById('les-tobillo').checked = c.lesiones.includes('Tobillo');
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function eliminarCliente(id) {
+            const c = state.clients.find(cli => cli.id === id);
+            if (!c) return;
+
+            showCustomConfirm(
+                "Eliminar Registro", 
+                `¿Deseas desvincular definitivamente a ${c.nombre} ${c.apellido}? Se eliminarán todas sus planificaciones.`,
+                () => {
+                    state.clients = state.clients.filter(cli => cli.id !== id);
+                    if (state.activeClientId === id) {
+                        state.activeClientId = null;
+                        state.activeRoutineId = null;
+                    }
+                    guardarClientesEnStorage();
+                    renderListaClientes();
+                    actualizarDashboardStats();
+                    renderTablaConsolidado();
+                    showCustomAlert("Eliminado", "Ficha retirada con éxito.");
+                }
+            );
+        }
+
+        // SELECCIÓN Y CARGA EN CREADOR DE RUTINAS
+        function cargarClienteParaRutina(id) {
+            state.activeClientId = id;
+            state.activeRoutineId = null;
+            switchTab('tab-rutinas');
+        }
+
+        function cambiarClienteActivo() {
+            state.activeClientId = null;
+            state.activeRoutineId = null;
+            verificarYActualizarPlanificadorRutinas();
+        }
+
+        function verificarYActualizarPlanificadorRutinas() {
+            const alertBox = document.getElementById('rutina-no-client-alert');
+            const editorActivo = document.getElementById('rutina-creador-activo');
+
+            if (!state.activeClientId) {
+                alertBox.classList.remove('hidden');
+                editorActivo.classList.add('hidden');
+                return;
+            }
+
+            alertBox.classList.add('hidden');
+            editorActivo.classList.remove('hidden');
+
+            const cliente = state.clients.find(c => c.id === state.activeClientId);
+            if (!cliente) {
+                cambiarClienteActivo();
+                return;
+            }
+
+            // Datos Clínicos
+            document.getElementById('routine-client-name').innerText = `${cliente.nombre} ${cliente.apellido}`;
+            document.getElementById('routine-client-age').innerText = `Edad: ${cliente.edad} años`;
+            
+            const imcInfo = obtenerClasificacionIMC(cliente.imc);
+            const imcBadge = document.getElementById('routine-client-imc');
+            imcBadge.innerText = `IMC: ${cliente.imc} (${imcInfo.text})`;
+            imcBadge.className = `text-xs px-2.5 py-1 rounded font-bold ${imcInfo.color}`;
+
+            // Contenedor de advertencia de lesiones
+            const injuryContainer = document.getElementById('routine-client-injuries');
+            injuryContainer.innerHTML = '';
+            if (cliente.lesiones && cliente.lesiones.length > 0) {
+                cliente.lesiones.forEach(l => {
+                    injuryContainer.innerHTML += `<span class="bg-rose-100 text-rose-800 text-[10px] font-extrabold px-3 py-1.5 rounded-lg border border-rose-300 animate-pulse">⚠️ ALERTA: Molestia en ${l}</span>`;
+                });
+            } else {
+                injuryContainer.innerHTML = `<span class="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-3 py-1.5 rounded-lg border border-emerald-300">✓ APTO FÍSICO NORMAL</span>`;
+            }
+
+            actualizarRoutineSelector(cliente);
+        }
+
+        function actualizarRoutineSelector(cliente) {
+            const selector = document.getElementById('routine-selector');
+            selector.innerHTML = '';
+
+            if (!cliente.rutinas || cliente.rutinas.length === 0) {
+                document.getElementById('bloques-ejercicios-rutina').classList.add('hidden');
+                document.getElementById('rutina-empty-state').classList.remove('hidden');
+                state.activeRoutineId = null;
+                return;
+            }
+
+            document.getElementById('bloques-ejercicios-rutina').classList.remove('hidden');
+            document.getElementById('rutina-empty-state').classList.add('hidden');
+
+            cliente.rutinas.forEach(r => {
+                const opt = document.createElement('option');
+                opt.value = r.id;
+                opt.innerText = `${r.nombre} (${r.fechaCreacion})`;
+                selector.appendChild(opt);
+            });
+
+            if (!state.activeRoutineId) {
+                state.activeRoutineId = cliente.rutinas[0].id;
+            }
+            selector.value = state.activeRoutineId;
+            renderEjerciciosDeRutina();
+        }
+
+        function cambiarRutinaActiva(routineId) {
+            state.activeRoutineId = routineId;
+            renderEjerciciosDeRutina();
+        }
+
+        // GESTIÓN DEL MODAL PARA NUEVAS RUTINAS
+        let rutinaCallbackAccion = 'crear';
+
+        function abrirModalNuevaRutina() {
+            rutinaCallbackAccion = 'crear';
+            document.getElementById('modal-rutina-title').innerText = "Crear Nueva Rutina";
+            document.getElementById('modal-rutina-subtitle').innerText = "Ingresa un nombre descriptivo para identificar este cronograma (Ej: Fuerza - Torso Lunes).";
+            document.getElementById('modal-input-rutina-nombre').value = '';
+            
+            document.getElementById('modal-rutina-confirm-btn').onclick = procesarGuardadoNombreRutina;
+            document.getElementById('modal-nombre-rutina').classList.remove('hidden');
+        }
+
+        function solicitarRenombrarRutina() {
+            if (!state.activeRoutineId) return;
+            const cliente = state.clients.find(c => c.id === state.activeClientId);
+            const r = cliente.rutinas.find(rt => rt.id === state.activeRoutineId);
+            
+            rutinaCallbackAccion = 'renombrar';
+            document.getElementById('modal-rutina-title').innerText = "Renombrar Rutina";
+            document.getElementById('modal-rutina-subtitle').innerText = "Escribe el nuevo nombre de la rutina actual:";
+            document.getElementById('modal-input-rutina-nombre').value = r.nombre;
+
+            document.getElementById('modal-rutina-confirm-btn').onclick = procesarGuardadoNombreRutina;
+            document.getElementById('modal-nombre-rutina').classList.remove('hidden');
+        }
+
+        function cerrarModalRutina() {
+            document.getElementById('modal-nombre-rutina').classList.add('hidden');
+        }
+
+        function procesarGuardadoNombreRutina() {
+            const nombreInput = document.getElementById('modal-input-rutina-nombre').value.trim();
+            if (!nombreInput) {
+                showCustomAlert("Dato requerido", "El nombre de la rutina no puede estar vacío.");
+                return;
+            }
+
+            const cliente = state.clients.find(c => c.id === state.activeClientId);
+            if (!cliente) return;
+
+            if (rutinaCallbackAccion === 'crear') {
+                if (!cliente.rutinas) cliente.rutinas = [];
+                const nuevaR = {
+                    id: 'rut-' + Date.now(),
+                    nombre: nombreInput,
+                    fechaCreacion: new Date().toLocaleDateString(),
+                    calentamiento: [],
+                    principal: [],
+                    estiramiento: []
+                };
+                cliente.rutinas.push(nuevaR);
+                state.activeRoutineId = nuevaR.id;
+            } else {
+                const r = cliente.rutinas.find(rt => rt.id === state.activeRoutineId);
+                if (r) r.nombre = nombreInput;
+            }
+
+            guardarClientesEnStorage();
+            cerrarModalRutina();
+            verificarYActualizarPlanificadorRutinas();
+        }
+
+        function confirmarEliminarRutina() {
+            if (!state.activeRoutineId) return;
+            const cliente = state.clients.find(c => c.id === state.activeClientId);
+            const r = cliente.rutinas.find(rt => rt.id === state.activeRoutineId);
+
+            showCustomConfirm(
+                "Eliminar Rutina",
+                `¿Estás seguro de que deseas eliminar permanentemente la rutina "${r.nombre}"?`,
+                () => {
+                    cliente.rutinas = cliente.rutinas.filter(rt => rt.id !== state.activeRoutineId);
+                    state.activeRoutineId = null;
+                    guardarClientesEnStorage();
+                    verificarYActualizarPlanificadorRutinas();
+                    showCustomAlert("Eliminado", "La rutina se eliminó exitosamente.");
+                }
+            );
+        }
+
+        // RENDER DE EJERCICIOS DENTRO DE LOS BLOQUES DE LA RUTINA
+        function renderEjerciciosDeRutina() {
+            const fases = ['calentamiento', 'principal', 'estiramiento'];
+            const cliente = state.clients.find(c => c.id === state.activeClientId);
+            if (!cliente) return;
+            const rutina = cliente.rutinas.find(r => r.id === state.activeRoutineId);
+            if (!rutina) return;
+
+            fases.forEach(fase => {
+                const listContainer = document.getElementById(`routine-list-${fase}`);
+                listContainer.innerHTML = '';
+                const ejerciciosFase = rutina[fase] || [];
+
+                if (ejerciciosFase.length === 0) {
+                    listContainer.innerHTML = `
+                        <div class="text-center py-6 text-slate-400 border border-dashed rounded-xl bg-white/40 text-xs">
+                            No hay ejercicios asignados
+                        </div>
+                    `;
+                    return;
+                }
+
+                ejerciciosFase.forEach((item, index) => {
+                    const exerciseCard = document.createElement('div');
+                    exerciseCard.className = "bg-white p-3 rounded-xl shadow-xs border border-slate-200 text-xs flex flex-col justify-between animate-fade-in";
+                    
+                    // Buscar detalles del catálogo
+                    const det = state.exercises.find(e => e.id === item.ejercicioId) || {
+                        nombre: "Ejercicio Desconocido",
+                        zona: "--",
+                        maquina: "sin",
+                        ejecucion: "Detalles no disponibles."
+                    };
+
+                    const tagMaquina = det.maquina === 'con' 
+                        ? `<span class="bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded text-[9px] font-bold">Máquina</span>`
+                        : `<span class="bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded text-[9px] font-bold">Corporal</span>`;
+
+                    exerciseCard.innerHTML = `
+                        <div class="mb-2">
+                            <div class="flex justify-between items-start gap-1">
+                                <h4 class="font-extrabold text-slate-900 leading-tight">${det.nombre}</h4>
+                                <div class="flex flex-col items-end shrink-0 gap-1">
+                                    ${tagMaquina}
+                                    <span class="text-[9px] text-slate-400 font-medium">${det.zona}</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Dosificación -->
+                            <div class="grid grid-cols-2 gap-1.5 mt-2 bg-slate-50 p-1.5 rounded-lg border border-slate-100 font-medium text-slate-700">
+                                <div><span class="text-[9px] text-slate-400 block uppercase">Series/Reps</span>${item.series || '4x10'}</div>
+                                <div><span class="text-[9px] text-slate-400 block uppercase">Descanso</span>${item.pausa || '1 min'}</div>
+                                <div class="col-span-2"><span class="text-[9px] text-slate-400 block uppercase">Intensidad</span>${item.peso || 'RPE 8'}</div>
+                            </div>
+
+                            ${item.notas ? `<p class="mt-1.5 text-[10px] text-indigo-700 bg-indigo-50/50 px-2 py-1 rounded border border-indigo-100/50"><strong>Indicación:</strong> ${item.notas}</p>` : ''}
+                        </div>
+
+                        <!-- Panel de Orden y Eliminación -->
+                        <div class="pt-2 border-t border-slate-100 flex justify-between items-center mt-1">
+                            <div class="flex gap-1">
+                                <button onclick="reordenarEjercicio('${fase}', ${index}, -1)" class="bg-slate-100 hover:bg-slate-200 text-slate-700 py-1 px-2 rounded font-bold" title="Subir">▲</button>
+                                <button onclick="reordenarEjercicio('${fase}', ${index}, 1)" class="bg-slate-100 hover:bg-slate-200 text-slate-700 py-1 px-2 rounded font-bold" title="Bajar">▼</button>
+                            </div>
+                            <button onclick="eliminarEjercicioDeRutina('${fase}', ${index})" class="text-rose-600 hover:text-rose-800 font-bold px-2 py-1">
+                                Remover 🗑
+                            </button>
+                        </div>
+                    `;
+                    listContainer.appendChild(exerciseCard);
+                });
+            });
+        }
+
+        function reordenarEjercicio(fase, index, direccion) {
+            const cliente = state.clients.find(c => c.id === state.activeClientId);
+            if (!cliente) return;
+            const rutina = cliente.rutinas.find(r => r.id === state.activeRoutineId);
+            if (!rutina) return;
+
+            const lista = rutina[fase];
+            const nuevoIndex = index + direccion;
+
+            if (nuevoIndex < 0 || nuevoIndex >= lista.length) return; // Fuera de rango
+
+            // Intercambiar posiciones
+            const temp = lista[index];
+            lista[index] = lista[nuevoIndex];
+            lista[nuevoIndex] = temp;
+
+            guardarClientesEnStorage();
+            renderEjerciciosDeRutina();
+        }
+
+        function eliminarEjercicioDeRutina(fase, index) {
+            const cliente = state.clients.find(c => c.id === state.activeClientId);
+            if (!cliente) return;
+            const rutina = cliente.rutinas.find(r => r.id === state.activeRoutineId);
+            if (!rutina) return;
+
+            rutina[fase].splice(index, 1);
+            guardarClientesEnStorage();
+            renderEjerciciosDeRutina();
+        }
+
+        // VENTANA FLOTANTE (MODAL SELECTOR) DE ASIGNACIÓN DE EJERCICIOS
+        function abrirSelectorEjercicio(fase) {
+            state.faseActualSeleccionando = fase;
+            state.ejercicioSeleccionadoEnModal = null;
+
+            const titulos = {
+                'calentamiento': 'Fase 1: Calentamiento',
+                'principal': 'Fase 2: Fase Principal',
+                'estiramiento': 'Fase 3: Estiramiento'
+            };
+
+            document.getElementById('modal-fase-titulo').innerText = `Asignar a ${titulos[fase]}`;
+            
+            // Limpieza de inputs
+            document.getElementById('modal-buscar-ejercicio').value = '';
+            document.getElementById('modal-filtro-maquina').value = 'todos';
+            document.getElementById('modal-config-form').classList.add('hidden');
+
+            filtrarEjerciciosModal();
+            document.getElementById('modal-selector-ejercicio').classList.remove('hidden');
+        }
+
+        function cerrarSelectorEjercicio() {
+            document.getElementById('modal-selector-ejercicio').classList.add('hidden');
+        }
+
+        function filtrarEjerciciosModal() {
+            const query = document.getElementById('modal-buscar-ejercicio').value.toLowerCase().trim();
+            const maquinaFiltro = document.getElementById('modal-filtro-maquina').value;
+            const container = document.getElementById('modal-lista-ejercicios');
+            container.innerHTML = '';
+
+            // Filtrar catálogo por fase requerida + filtros de búsqueda
+            const filtrados = state.exercises.filter(e => {
+                if (e.fase !== state.faseActualSeleccionando) return false;
+                if (maquinaFiltro !== 'todos' && e.maquina !== maquinaFiltro) return false;
+                if (query && !e.nombre.toLowerCase().includes(query) && !e.zona.toLowerCase().includes(query)) return false;
+                return true;
+            });
+
+            if (filtrados.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-6 text-slate-400 text-xs italic">
+                        No hay ejercicios que coincidan con la búsqueda.
+                    </div>
+                `;
+                return;
+            }
+
+            filtrados.forEach(e => {
+                const item = document.createElement('div');
+                item.className = "p-3 border rounded-xl hover:bg-indigo-50/50 cursor-pointer transition text-xs flex justify-between items-center gap-2 " + 
+                    (state.ejercicioSeleccionadoEnModal === e.id ? 'border-indigo-500 bg-indigo-50/50 font-bold' : 'border-slate-100');
+                
+                item.onclick = () => seleccionarEjercicioEnModal(e.id);
+                item.innerHTML = `
+                    <div>
+                        <span class="block text-slate-900 font-bold">${e.nombre}</span>
+                        <span class="text-[10px] text-slate-400">${e.zona}</span>
+                    </div>
+                    <span class="text-[10px] bg-white border px-1.5 py-0.5 rounded text-slate-500 shrink-0">
+                        ${e.maquina === 'con' ? 'Máquina' : 'Corporal'}
+                    </span>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function seleccionarEjercicioEnModal(id) {
+            state.ejercicioSeleccionadoEnModal = id;
+            filtrarEjerciciosModal(); // Actualizar clases seleccionadas
+
+            // Cargar y abrir formulario de cargas a la derecha
+            const configForm = document.getElementById('modal-config-form');
+            configForm.classList.remove('hidden');
+
+            // Sugerir cargas base según la fase
+            if (state.faseActualSeleccionando === 'calentamiento') {
+                document.getElementById('modal-input-series').value = "1 serie de 5-10 minutos";
+                document.getElementById('modal-input-pausa').value = "Sin pausa";
+                document.getElementById('modal-input-peso').value = "Baja intensidad";
+            } else if (state.faseActualSeleccionando === 'estiramiento') {
+                document.getElementById('modal-input-series').value = "3 series estáticas de 30''";
+                document.getElementById('modal-input-pausa').value = "20 segundos";
+                document.getElementById('modal-input-peso').value = "Estiramiento controlado";
+            } else {
+                document.getElementById('modal-input-series').value = "4 series de 10 repeticiones (4x10)";
+                document.getElementById('modal-input-pausa').value = "1:30 minutos";
+                document.getElementById('modal-input-peso').value = "Carga progresiva";
+            }
+            document.getElementById('modal-input-notas').value = "";
+        }
+
+        function cancelarConfiguracionEjercicio() {
+            state.ejercicioSeleccionadoEnModal = null;
+            document.getElementById('modal-config-form').classList.add('hidden');
+            filtrarEjerciciosModal();
+        }
+
+        function confirmarAgregarEjercicioARutina() {
+            if (!state.ejercicioSeleccionadoEnModal) return;
+
+            const cliente = state.clients.find(c => c.id === state.activeClientId);
+            if (!cliente) return;
+            const rutina = cliente.rutinas.find(r => r.id === state.activeRoutineId);
+            if (!rutina) return;
+
+            const nuevoItem = {
+                ejercicioId: state.ejercicioSeleccionadoEnModal,
+                series: document.getElementById('modal-input-series').value.trim(),
+                pausa: document.getElementById('modal-input-pausa').value.trim(),
+                peso: document.getElementById('modal-input-peso').value.trim(),
+                notas: document.getElementById('modal-input-notas').value.trim()
+            };
+
+            if (!rutina[state.faseActualSeleccionando]) {
+                rutina[state.faseActualSeleccionando] = [];
+            }
+
+            rutina[state.faseActualSeleccionando].push(nuevoItem);
+            guardarClientesEnStorage();
+            renderEjerciciosDeRutina();
+            cerrarSelectorEjercicio();
+        }
+
+        // ADMINISTRACIÓN DEL CATÁLOGO DE EJERCICIOS GLOBAL
+        function guardarEjercicio(event) {
+            event.preventDefault();
+
+            const nombre = document.getElementById('ej-nombre').value.trim();
+            const fase = document.getElementById('ej-fase').value;
+            const maquina = document.getElementById('ej-maquina').value;
+            const zona = document.getElementById('ej-zona').value;
+            const funcion = document.getElementById('ej-funcion').value.trim();
+            const ejecucion = document.getElementById('ej-ejecucion').value.trim();
+            const video = document.getElementById('ej-video').value.trim();
+
+            const nuevoEj = {
+                id: 'ej-custom-' + Date.now(),
+                nombre, fase, maquina, zona, funcion, ejecucion, video
+            };
+
+            state.exercises.unshift(nuevoEj);
+            guardarEjerciciosEnStorage();
+            
+            document.getElementById('form-ejercicio').reset();
+            renderCatalogoEjercicios();
+            showCustomAlert("Registrado", "El ejercicio ha sido añadido correctamente al catálogo general.");
+        }
+
+        function renderCatalogoEjercicios() {
+            const grid = document.getElementById('catalogo-ejercicios-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            const filterFase = document.getElementById('filter-ejercicios-fase').value;
+            const filterMaquina = document.getElementById('filter-ejercicios-maquina').value;
+
+            const filtrados = state.exercises.filter(e => {
+                if (filterFase !== 'todos' && e.fase !== filterFase) return false;
+                if (filterMaquina !== 'todos' && e.maquina !== filterMaquina) return false;
+                return true;
+            });
+
+            if (filtrados.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-1 md:col-span-2 text-center text-slate-400 py-12 italic">
+                        No hay ejercicios registrados con estos filtros.
+                    </div>
+                `;
+                return;
+            }
+
+            const fasesEtiquetas = {
+                'calentamiento': '🟥 Calentamiento',
+                'principal': '🟦 Fase Principal',
+                'estiramiento': '🟩 Estiramiento'
+            };
+
+            filtrados.forEach(e => {
+                const card = document.createElement('div');
+                card.className = "bg-slate-50 border border-slate-200 p-4 rounded-xl flex flex-col justify-between hover:border-indigo-200 transition text-xs shadow-xs animate-fade-in";
+                
+                // Fallback dinámico de búsqueda en YouTube
+                const finalVideoUrl = e.video 
+                    ? e.video 
+                    : `https://www.youtube.com/results?search_query=ejercicio+${encodeURIComponent(e.nombre)}`;
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex justify-between items-start mb-2">
+                            <div>
+                                <h3 class="font-extrabold text-slate-900 text-sm leading-tight">${e.nombre}</h3>
+                                <span class="text-[10px] bg-indigo-50 border border-indigo-200 text-indigo-800 px-2 py-0.5 rounded font-extrabold block mt-1 w-fit">
+                                    ${fasesEtiquetas[e.fase]}
+                                </span>
+                            </div>
+                            <span class="text-[10px] font-bold text-slate-500 uppercase">${e.zona}</span>
+                        </div>
+
+                        <p class="mb-2 text-slate-600"><strong>Función:</strong> ${e.funcion}</p>
+                        
+                        <div class="bg-white p-2 rounded-lg border border-slate-100 mb-3 text-[11px] text-slate-700 leading-relaxed">
+                            <strong>Metodología de ejecución:</strong> ${e.ejecucion}
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-200 flex justify-between items-center gap-2">
+                        <span class="bg-slate-200 text-slate-700 font-bold px-2 py-1 rounded text-[10px]">
+                            ${e.maquina === 'con' ? 'Con Máquinas' : 'Sin Máquinas'}
+                        </span>
+                        
+                        <div class="flex gap-1">
+                            <a href="${finalVideoUrl}" target="_blank" class="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 px-3 py-1.5 rounded-lg font-bold text-[11px] transition flex items-center gap-1">
+                                🎬 Técnica
+                            </a>
+                            <button onclick="eliminarEjercicioCatalogo('${e.id}')" class="bg-slate-200 hover:bg-rose-100 hover:text-rose-700 px-2.5 py-1.5 rounded-lg text-slate-500 transition border border-slate-300" title="Eliminar Ejercicio del Catálogo">
+                                🗑
+                            </button>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function eliminarEjercicioCatalogo(id) {
+            const ej = state.exercises.find(e => e.id === id);
+            if (!ej) return;
+
+            // Evitar eliminar ejercicios base sin consentimiento
+            showCustomConfirm(
+                "Retirar Ejercicio",
+                `¿Deseas desvincular definitivamente "${ej.nombre}" de tu base de datos de ejercicios?`,
+                () => {
+                    state.exercises = state.exercises.filter(e => e.id !== id);
+                    guardarEjerciciosEnStorage();
+                    renderCatalogoEjercicios();
+                    showCustomAlert("Eliminado", "Ejercicio retirado.");
+                }
+            );
+        }
+
+        // MÓDULO DE IMPRESIÓN DINÁMICA DE ALTA RESOLUCIÓN
+        function abrirModalImpresion() {
+            if (!state.activeRoutineId) return;
+            document.getElementById('modal-impresion').classList.remove('hidden');
+        }
+
+        function cerrarModalImpresion() {
+            document.getElementById('modal-impresion').classList.add('hidden');
+        }
+
+        function realizarImpresion(modo) {
+            const cliente = state.clients.find(c => c.id === state.activeClientId);
+            if (!cliente) return;
+            const rutinaActiva = cliente.rutinas.find(r => r.id === state.activeRoutineId);
+            if (!rutinaActiva) return;
+
+            const wrapper = document.getElementById('print-area-wrapper');
+            wrapper.innerHTML = '';
+
+            const fActual = new Date().toLocaleDateString();
+
+            // Construir estructura estructurada de fases
+            let htmlRutina = '';
+            const fases = [
+                { id: 'calentamiento', titulo: '1. CALENTAMIENTO Y MOVILIDAD GENERAL', color: 'border-amber-400 bg-amber-50/50' },
+                { id: 'principal', titulo: '2. FASE PRINCIPAL - ESTIMULACIÓN DE CARGA', color: 'border-indigo-400 bg-indigo-50/50' },
+                { id: 'estiramiento', titulo: '3. FASE DE RECUPERACIÓN / ESTIRAMIENTOS', color: 'border-emerald-400 bg-emerald-50/50' }
+            ];
+
+            fases.forEach(f => {
+                const items = rutinaActiva[f.id] || [];
+                let filas = '';
+
+                if (items.length === 0) {
+                    filas = `<tr><td colspan="5" class="p-3 text-center text-slate-400 italic">No se pautaron ejercicios para esta fase de entrenamiento.</td></tr>`;
+                } else {
+                    items.forEach((item, index) => {
+                        const det = state.exercises.find(ex => ex.id === item.ejercicioId) || { nombre: "Ejercicio No Registrado", zona: "--", maquina: "sin", ejecucion: "" };
+                        
+                        filas += `
+                            <tr class="border-b border-slate-200 page-break-inside-avoid">
+                                <td class="p-3">
+                                    <strong class="text-sm font-bold block text-slate-900">${index + 1}. ${det.nombre}</strong>
+                                    <span class="text-[10px] text-slate-500">${det.zona} | ${det.maquina === 'con' ? 'Con Equipos' : 'Corporal'}</span>
+                                    ${item.notas ? `<p class="text-[10px] mt-1 text-slate-700 italic">★ Nota: ${item.notas}</p>` : ''}
+                                </td>
+                                <td class="p-3 font-semibold text-slate-800">${item.series || '4x10'}</td>
+                                <td class="p-3 text-slate-800">${item.pausa || '1:30 min'}</td>
+                                <td class="p-3 font-semibold text-slate-800">${item.peso || 'Carga controlada'}</td>
+                                <td class="p-3 text-[10px] text-slate-600 leading-tight max-w-[200px]">${det.ejecucion || 'Técnica estándar.'}</td>
+                            </tr>
+                        `;
+                    });
+                }
+
+                htmlRutina += `
+                    <div class="mb-6 border rounded-xl overflow-hidden ${f.color} page-break-inside-avoid shadow-xs">
+                        <div class="p-3 border-b font-extrabold text-sm text-slate-900 flex justify-between bg-white">
+                            <span>${f.titulo}</span>
+                            <span class="text-xs text-slate-400">${items.length} Ejercicio(s)</span>
+                        </div>
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-500 font-bold border-b border-slate-200">
+                                    <th class="p-3">Ejercicio / Ejecución</th>
+                                    <th class="p-3">Series / Reps</th>
+                                    <th class="p-3">Descanso</th>
+                                    <th class="p-3">Intensidad</th>
+                                    <th class="p-3">Técnica Recomendada</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${filas}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            });
+
+            // OPCIÓN A: FICHA DE SALUD COMPLETA + RUTINA
+            if (modo === 'completa') {
+                const imcInfo = obtenerClasificacionIMC(cliente.imc);
+                const lesionesList = cliente.lesiones.length > 0 
+                    ? cliente.lesiones.join(', ') 
+                    : 'Sin lesiones ni restricciones de movimiento reportadas.';
+
+                wrapper.innerHTML = `
+                    <div class="border-b-4 border-indigo-950 pb-4 mb-6 flex justify-between items-end">
+                        <div>
+                            <h1 class="text-2xl font-black text-indigo-950 tracking-wider">SINERGIAMED - PROGRAMA DE CONTROL Y ENTRENAMIENTO</h1>
+                            <p class="text-xs text-slate-500">Plan de Preparación Física Personalizada • Impreso el: ${fActual}</p>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-xs font-bold text-indigo-900 uppercase bg-indigo-50 border border-indigo-200 px-3 py-1 rounded">FICHA ANTROPOMÉTRICA</span>
+                        </div>
+                    </div>
+
+                    <!-- Datos Antropométricos -->
+                    <div class="grid grid-cols-4 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200 mb-6 text-xs">
+                        <div>
+                            <span class="text-slate-400 font-bold block uppercase text-[9px]">Atleta / Deportista</span>
+                            <span class="text-sm font-black text-slate-900">${cliente.nombre} ${cliente.apellido}</span>
+                        </div>
+                        <div>
+                            <span class="text-slate-400 font-bold block uppercase text-[9px]">Indicadores Generales</span>
+                            <span class="font-semibold text-slate-700">Edad: ${cliente.edad} años<br>Peso: ${cliente.peso} kg | Talla: ${cliente.altura} cm</span>
+                        </div>
+                        <div>
+                            <span class="text-slate-400 font-bold block uppercase text-[9px]">Composición Corporal</span>
+                            <span class="font-bold text-slate-900">IMC: ${cliente.imc}</span>
+                            <span class="block text-[10px] text-indigo-800 font-semibold">${imcInfo.text}</span>
+                        </div>
+                        <div>
+                            <span class="text-rose-700 font-bold block uppercase text-[9px]">Zonas de Atención</span>
+                            <span class="font-bold text-rose-800 leading-tight">${lesionesList}</span>
+                        </div>
+                    </div>
+
+                    <div class="mb-5 bg-indigo-50 p-3 rounded-lg border border-indigo-100 text-xs text-indigo-950">
+                        Programa Activo Diseñado: <strong class="text-sm text-indigo-950 font-black">${rutinaActiva.nombre}</strong> (Plan creado el: ${rutinaActiva.fechaCreacion})
+                    </div>
+
+                    <div>
+                        <h2 class="text-md font-black text-slate-900 uppercase border-b pb-2 mb-4">Cronograma de Estimulación Física</h2>
+                        ${htmlRutina}
+                    </div>
+
+                    <!-- Firmas de Conformidad y Recepción -->
+                    <div class="mt-16 pt-8 border-t border-slate-200 grid grid-cols-2 text-center text-xs">
+                        <div>
+                            <div class="border-b border-slate-300 w-48 mx-auto h-12"></div>
+                            <p class="mt-2 font-bold text-slate-800">Preparador Físico Responsable</p>
+                            <p class="text-[10px] text-slate-400">SinergiaFit Pro</p>
+                        </div>
+                        <div>
+                            <div class="border-b border-slate-300 w-48 mx-auto h-12"></div>
+                            <p class="mt-2 font-bold text-slate-800">Atleta / Deportista</p>
+                            <p class="text-[10px] text-slate-400">Declaración de aptitud y conformidad</p>
+                        </div>
+                    </div>
+                `;
+            } 
+            // OPCIÓN B: SOLO RUTINA (LIMPIA)
+            else {
+                wrapper.innerHTML = `
+                    <div class="border-b-2 border-slate-300 pb-3 mb-6 flex justify-between items-center">
+                        <div>
+                            <h1 class="text-xl font-black text-slate-900 uppercase tracking-wide">PLAN DE ENTRENAMIENTO</h1>
+                            <p class="text-xs text-slate-500">Deportista: <span class="font-bold text-slate-950">${cliente.nombre} ${cliente.apellido}</span> | Plan: <span class="font-bold text-indigo-900">${rutinaActiva.nombre}</span> | Fecha de Impresión: ${fActual}</p>
+                        </div>
+                        <div class="text-right text-xs">
+                            <span class="block font-bold text-slate-400 uppercase text-[9px]">SinergiaFit Pro</span>
+                            <span class="text-indigo-900 font-bold">Acondicionamiento Físico</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        ${htmlRutina}
+                    </div>
+
+                    <div class="mt-8 p-3 bg-slate-50 rounded border text-[10px] text-slate-500 leading-relaxed">
+                        <strong>Recomendaciones de Seguridad:</strong> Respeta estrictamente la recuperación pautada entre series para favorecer el aclaramiento de metabolitos. Hidrátate antes, durante y después del esfuerzo. Ante cualquier molestia punzante articular aguda, interrumpe el ejercicio y consulta a tu preparador.
+                    </div>
+                `;
+            }
+
+            cerrarModalImpresion();
+            
+            // Retardo para asegurar la inserción en el DOM antes de imprimir
+            setTimeout(() => {
+                window.print();
+            }, 300);
+        }
+
+        // ==========================================
+        //  MÓDULOS DE BACKUP Y PANEL ADMINISTRATIVO
+        // ==========================================
+
+        // Actualizar estadísticas de la cabecera del panel administrativo
+        function actualizarDashboardStats() {
+            const totClientes = state.clients.length;
+            let totRutinas = 0;
+            let sumaIMC = 0;
+            let conLesion = 0;
+
+            state.clients.forEach(c => {
+                totRutinas += (c.rutinas ? c.rutinas.length : 0);
+                sumaIMC += parseFloat(c.imc || 0);
+                if (c.lesiones && c.lesiones.length > 0) {
+                    conLesion++;
+                }
+            });
+
+            const promIMC = totClientes > 0 ? (sumaIMC / totClientes).toFixed(1) : "0.0";
+
+            document.getElementById('stat-total-clientes').innerText = totClientes;
+            document.getElementById('stat-total-rutinas').innerText = totRutinas;
+            document.getElementById('stat-promedio-imc').innerText = promIMC;
+            document.getElementById('stat-con-lesion').innerText = conLesion;
+        }
+
+        // Renderizar tabla con todos los datos consolidados de todos los deportistas
+        function renderTablaConsolidado() {
+            const cuerpo = document.getElementById('tabla-consolidado-cuerpo');
+            if (!cuerpo) return;
+            cuerpo.innerHTML = '';
+
+            if (state.clients.length === 0) {
+                cuerpo.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="text-center py-8 text-slate-400 italic">
+                            No hay deportistas registrados en el sistema para resumir.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            state.clients.forEach(c => {
+                const imcInfo = obtenerClasificacionIMC(c.imc);
+                const numRutinas = c.rutinas ? c.rutinas.length : 0;
+                
+                const lesionesTexto = c.lesiones && c.lesiones.length > 0 
+                    ? c.lesiones.map(l => `<span class="inline-block bg-rose-50 text-rose-700 text-[10px] px-1.5 py-0.5 rounded font-bold border border-rose-100 m-0.5">⚠️ ${l}</span>`).join('') 
+                    : '<span class="text-emerald-600 font-semibold text-[10px]">Apto Pleno</span>';
+
+                const fila = document.createElement('tr');
+                fila.className = "hover:bg-slate-50 transition border-b border-slate-100";
+                fila.innerHTML = `
+                    <td class="p-3 font-bold text-slate-900">${c.nombre} ${c.apellido}</td>
+                    <td class="p-3 text-slate-500">${c.fecha}</td>
+                    <td class="p-3">${c.edad} años</td>
+                    <td class="p-3">${c.peso} kg / ${c.altura} cm</td>
+                    <td class="p-3">
+                        <span class="font-bold">${c.imc}</span> 
+                        <span class="text-[10px] block font-medium text-slate-400">${imcInfo.text}</span>
+                    </td>
+                    <td class="p-3 max-w-[180px]">${lesionesTexto}</td>
+                    <td class="p-3 text-center">
+                        <span class="inline-block bg-indigo-50 border border-indigo-200 text-indigo-700 font-extrabold px-2.5 py-0.5 rounded text-[11px]">${numRutinas}</span>
+                    </td>
+                    <td class="p-3 text-center">
+                        <div class="flex items-center justify-center gap-1">
+                            <button onclick="cargarClienteParaRutina('${c.id}')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold px-2 py-1 rounded text-[10px] transition" title="Ir al Planificador">
+                                🏋️‍♂️ Ver
+                            </button>
+                            <button onclick="descargarBackupCliente('${c.id}')" class="bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold px-2 py-1 rounded text-[10px] transition border border-amber-200" title="Guardar Backup Individual">
+                                📥 Backup
+                            </button>
+                        </div>
+                    </td>
+                `;
+                cuerpo.appendChild(fila);
+            });
+        }
+
+        // Descargar un archivo de backup de un cliente específico (.json)
+        function descargarBackupCliente(id) {
+            const cliente = state.clients.find(c => c.id === id);
+            if (!cliente) return;
+
+            const datosParaExportar = {
+                tipoBackup: "cliente_individual",
+                fechaExportacion: new Date().toISOString(),
+                cliente: cliente
+            };
+
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(datosParaExportar, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `backup_${cliente.nombre}_${cliente.apellido}_${new Date().toISOString().split('T')[0]}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+
+            showCustomAlert("Backup Generado", `Se ha descargado el archivo con los datos y rutinas personales de ${cliente.nombre} ${cliente.apellido}.`);
+        }
+
+        // Exportar toda la base de datos de la aplicación (Backup Global)
+        function exportarBackupGlobal() {
+            const copiaCompleta = {
+                tipoBackup: "global_completo",
+                fechaExportacion: new Date().toISOString(),
+                clients: state.clients,
+                exercises: state.exercises
+            };
+
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(copiaCompleta, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `sinergiafit_backup_global_${new Date().toISOString().split('T')[0]}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+
+            showCustomAlert("Backup Global Descargado", "La base de datos (clientes, ejercicios y planificaciones) ha sido empaquetada y guardada correctamente.");
+        }
+
+        // Importar un backup de un solo cliente sin borrar a los demás
+        function importarBackupCliente(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const lector = new FileReader();
+            lector.onload = function(e) {
+                try {
+                    const datosImportados = JSON.parse(e.target.result);
+                    
+                    if (datosImportados.tipoBackup !== "cliente_individual" || !datosImportados.cliente) {
+                        showCustomAlert("Error de Formato", "El archivo no contiene un formato de backup individual válido.");
+                        return;
+                    }
+
+                    const nuevoCliente = datosImportados.cliente;
+                    
+                    // Asegurar que no haya IDs duplicados reasignando uno nuevo al importarse
+                    nuevoCliente.id = 'cli-imp-' + Date.now();
+                    
+                    // Insertar en la primera posición
+                    state.clients.unshift(nuevoCliente);
+                    
+                    guardarClientesEnStorage();
+                    renderListaClientes();
+                    actualizarDashboardStats();
+                    renderTablaConsolidado();
+
+                    showCustomAlert("Cliente Importado", `La ficha de ${nuevoCliente.nombre} ${nuevoCliente.apellido} con todas sus rutinas se ha cargado con éxito.`);
+                } catch (err) {
+                    showCustomAlert("Error de Carga", "No se pudo leer el archivo de backup individual.");
+                }
+            };
+            lector.readAsText(file);
+            event.target.value = ''; // Limpiar el input file
+        }
+
+        // Importar y restaurar la base de datos completa (Backup Global)
+        function importarBackupGlobal(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            showCustomConfirm(
+                "Restaurar Base de Datos Global",
+                "ATENCIÓN: Cargar un backup global reemplazará por completo todos los clientes y ejercicios actuales. ¿Deseas proceder con la sobreescritura?",
+                () => {
+                    const lector = new FileReader();
+                    lector.onload = function(e) {
+                        try {
+                            const datosImportados = JSON.parse(e.target.result);
+
+                            if (datosImportados.tipoBackup !== "global_completo" || !datosImportados.clients || !datosImportados.exercises) {
+                                showCustomAlert("Formato Erróneo", "El archivo de respaldo global no contiene la firma de datos requerida por SinergiaFit.");
+                                return;
+                            }
+
+                            // Carga del estado y guardado
+                            state.clients = datosImportados.clients;
+                            state.exercises = datosImportados.exercises;
+
+                            guardarClientesEnStorage();
+                            guardarEjerciciosEnStorage();
+
+                            // Reiniciar variables activas por seguridad
+                            state.activeClientId = null;
+                            state.activeRoutineId = null;
+
+                            // Refrescar toda la interfaz gráfica
+                            renderListaClientes();
+                            renderCatalogoEjercicios();
+                            actualizarDashboardStats();
+                            renderTablaConsolidado();
+
+                            showCustomAlert("Restauración Completada", "La base de datos de SinergiaFit Pro ha sido restaurada por completo.");
+                        } catch (err) {
+                            showCustomAlert("Error de Restauración", "Ocurrió un error al procesar el archivo. El formato está corrupto o mal estructurado.");
+                        }
+                    };
+                    lector.readAsText(file);
+                }
+            );
+            event.target.value = ''; // Limpiar el input file
+        }
+    </script>
+</body>
+</html>
