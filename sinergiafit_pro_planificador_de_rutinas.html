@@ -89,6 +89,25 @@
         </div>
     </div>
 
+    <!-- PANTALLA DE SISTEMA CERRADO (OVERLAY FULLSCREEN) -->
+    <div id="screen-sistema-cerrado" class="fixed inset-0 bg-slate-900/95 backdrop-blur-md z-[200] flex flex-col items-center justify-center p-6 text-center hidden no-print">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-8 animate-fade-in border border-slate-100">
+            <div class="text-rose-600 text-6xl mb-4">🚪</div>
+            <h2 class="text-xl font-black text-slate-950 mb-3">SinergiaFit Pro - Sistema Cerrado</h2>
+            <p class="text-xs text-slate-600 mb-6 leading-relaxed">
+                El sistema se ha cerrado de forma segura.<br>
+                Se ha generado un <strong>backup automático</strong> de todos los datos en su almacenamiento local y se ha iniciado la descarga del archivo de respaldo físico a su dispositivo.
+            </p>
+            <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-3 mb-6 text-left">
+                <span class="block text-[10px] font-bold text-indigo-900 uppercase mb-1">Restauración Automatizada:</span>
+                <p class="text-[11px] text-indigo-800">Al volver a ingresar, se restaurará el último backup generado de manera inmediata y transparente.</p>
+            </div>
+            <button onclick="reabrirSistema()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs py-3 rounded-xl transition">
+                ⚡ Volver a Iniciar Sesión (Dar de Alta)
+            </button>
+        </div>
+    </div>
+
     <!-- HEADER / NAVEGACIÓN -->
     <header class="bg-indigo-950 text-white shadow-md no-print shrink-0">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -113,6 +132,10 @@
                     </button>
                     <button id="btn-tab-dashboard" onclick="switchTab('tab-dashboard')" class="tab-btn text-indigo-200 hover:text-white px-3.5 py-2 rounded-lg transition duration-150">
                         📊 Panel Admin & Backup
+                    </button>
+                    <!-- BOTÓN DE SALIDA SOLICITADO -->
+                    <button onclick="cerrarSistema()" class="bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-2 rounded-lg transition duration-150 flex items-center gap-1" title="Cerrar sistema y hacer Backup">
+                        🚪 Salir
                     </button>
                 </nav>
             </div>
@@ -804,29 +827,58 @@
             }
         }
 
-        // PERSISTENCIA Y CARGA DE LOCALSTORAGE
+        // PERSISTENCIA Y CARGA DE LOCALSTORAGE / AUTO-RESTAURACIÓN DEL ÚLTIMO BACKUP
         function cargarDatosDesdeStorage() {
-            const storedClients = localStorage.getItem('sinergiafit_clients');
-            if (storedClients) {
+            // "Cada vez que se de de alta (inicie/cargue la app) restaure el último backup"
+            const autoBackup = localStorage.getItem('sinergiafit_auto_backup');
+            let datosRestaurados = false;
+            
+            if (autoBackup) {
                 try {
-                    state.clients = JSON.parse(storedClients);
+                    const backupObj = JSON.parse(autoBackup);
+                    if (backupObj && backupObj.clients && backupObj.exercises) {
+                        state.clients = backupObj.clients;
+                        state.exercises = backupObj.exercises;
+                        datosRestaurados = true;
+                        
+                        // Sincronizar inmediatamente con los storages locales normales
+                        localStorage.setItem('sinergiafit_clients', JSON.stringify(state.clients));
+                        localStorage.setItem('sinergiafit_exercises', JSON.stringify(state.exercises));
+                    }
                 } catch (e) {
-                    state.clients = [];
+                    console.error("Error al restaurar el backup automático:", e);
                 }
-            } else {
-                state.clients = [];
             }
 
-            const storedExercises = localStorage.getItem('sinergiafit_exercises');
-            if (storedExercises) {
-                try {
-                    state.exercises = JSON.parse(storedExercises);
-                } catch (e) {
+            if (!datosRestaurados) {
+                // Flujo estándar de carga tradicional si no existía auto-backup
+                const storedClients = localStorage.getItem('sinergiafit_clients');
+                if (storedClients) {
+                    try {
+                        state.clients = JSON.parse(storedClients);
+                    } catch (e) {
+                        state.clients = [];
+                    }
+                } else {
+                    state.clients = [];
+                }
+
+                const storedExercises = localStorage.getItem('sinergiafit_exercises');
+                if (storedExercises) {
+                    try {
+                        state.exercises = JSON.parse(storedExercises);
+                    } catch (e) {
+                        state.exercises = [...DEFAULT_EXERCISES];
+                    }
+                } else {
                     state.exercises = [...DEFAULT_EXERCISES];
+                    guardarEjerciciosEnStorage();
                 }
             } else {
-                state.exercises = [...DEFAULT_EXERCISES];
-                guardarEjerciciosEnStorage();
+                // Notificar elegantemente sobre la auto-restauración exitosa tras dar de alta
+                setTimeout(() => {
+                    showCustomAlert("SinergiaFit - Autorestauración", "Se ha detectado y restaurado el último backup general de forma automática.");
+                }, 600);
             }
         }
 
@@ -1033,7 +1085,7 @@
                     renderListaClientes();
                     actualizarDashboardStats();
                     renderTablaConsolidado();
-                    showCustomAlert("Eliminado", "Ficha retirada con éxito.");
+                    showCustomAlert("Eliminado", "Ficha retirado con éxito.");
                 }
             );
         }
@@ -1262,7 +1314,7 @@
                                 <div class="col-span-2"><span class="text-[9px] text-slate-400 block uppercase">Intensidad</span>${item.peso || 'RPE 8'}</div>
                             </div>
 
-                            ${item.notas ? `<p class="mt-1.5 text-[10px] text-indigo-700 bg-indigo-50/50 px-2 py-1 rounded border border-indigo-100/50"><strong>Indicación:</strong> ${item.notas}</p>` : ''}
+                            ${item.notes ? `<p class="mt-1.5 text-[10px] text-indigo-700 bg-indigo-50/50 px-2 py-1 rounded border border-indigo-100/50"><strong>Indicación:</strong> ${item.notes}</p>` : ''}
                         </div>
 
                         <!-- Panel de Orden y Eliminación -->
@@ -1424,7 +1476,7 @@
                 series: document.getElementById('modal-input-series').value.trim(),
                 pausa: document.getElementById('modal-input-pausa').value.trim(),
                 peso: document.getElementById('modal-input-peso').value.trim(),
-                notas: document.getElementById('modal-input-notas').value.trim()
+                notes: document.getElementById('modal-input-notas').value.trim()
             };
 
             if (!rutina[state.faseActualSeleccionando]) {
@@ -1599,7 +1651,7 @@
                                 <td class="p-3">
                                     <strong class="text-sm font-bold block text-slate-900">${index + 1}. ${det.nombre}</strong>
                                     <span class="text-[10px] text-slate-500">${det.zona} | ${det.maquina === 'con' ? 'Con Equipos' : 'Corporal'}</span>
-                                    ${item.notas ? `<p class="text-[10px] mt-1 text-slate-700 italic">★ Nota: ${item.notas}</p>` : ''}
+                                    ${item.notes ? `<p class="text-[10px] mt-1 text-slate-700 italic">★ Nota: ${item.notes}</p>` : ''}
                                 </td>
                                 <td class="p-3 font-semibold text-slate-800">${item.series || '4x10'}</td>
                                 <td class="p-3 text-slate-800">${item.pausa || '1:30 min'}</td>
@@ -1935,6 +1987,46 @@
                 }
             );
             event.target.value = ''; // Limpiar el input file
+        }
+
+        // ==========================================
+        //  MÓDULO DE SALIDA Y AUTO-BACKUP AL CERRAR
+        // ==========================================
+        
+        // Ejecutar salida segura, generar auto-backup local y descargar respaldo físico .json
+        function cerrarSistema() {
+            showCustomConfirm(
+                "Cerrar Sistema Seguro",
+                "¿Deseas cerrar la sesión del sistema? Se realizará un backup de seguridad automático local y se descargará el archivo físico con todos tus clientes, rutinas y ejercicios.",
+                () => {
+                    const copiaCompleta = {
+                        tipoBackup: "global_completo",
+                        fechaExportacion: new Date().toISOString(),
+                        clients: state.clients,
+                        exercises: state.exercises
+                    };
+                    
+                    // 1. Guardar de forma robusta en la clave de auto-backup del localStorage
+                    localStorage.setItem('sinergiafit_auto_backup', JSON.stringify(copiaCompleta));
+                    
+                    // 2. Forzar la descarga física del archivo de backup
+                    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(copiaCompleta, null, 2));
+                    const downloadAnchor = document.createElement('a');
+                    downloadAnchor.setAttribute("href", dataStr);
+                    downloadAnchor.setAttribute("download", `sinergiafit_backup_auto_${new Date().toISOString().split('T')[0]}.json`);
+                    document.body.appendChild(downloadAnchor);
+                    downloadAnchor.click();
+                    downloadAnchor.remove();
+
+                    // 3. Ocultar la app y mostrar la pantalla de sistema cerrado
+                    document.getElementById('screen-sistema-cerrado').classList.remove('hidden');
+                }
+            );
+        }
+
+        // Relanzar la sesión forzando la recarga para que cargue desde el restore del auto-backup
+        function reabrirSistema() {
+            window.location.reload();
         }
     </script>
 </body>
