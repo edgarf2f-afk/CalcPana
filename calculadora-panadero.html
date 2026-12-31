@@ -916,5 +916,65 @@
   renderPrices();
 })();
 </script>
+
+<!-- EXPORTADOR AGREGADO -->
+<div id="expBtn" style="position:fixed;right:14px;bottom:14px;z-index:99998;background:#c99a3f;color:#20180f;font:600 15px/1 -apple-system,system-ui,sans-serif;padding:14px 18px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer">Exportar</div>
+<div id="expPanel" style="display:none;position:fixed;inset:0;z-index:99999;background:#1b1510;color:#f3e7d3;padding:16px;overflow:auto;font:15px/1.45 -apple-system,system-ui,sans-serif">
+  <h2 style="margin:0 0 8px;font-size:20px">Exportar recetas</h2>
+  <p style="margin:0 0 10px;color:#c9b79a">Tocá "Descargar" para guardar el archivo, o "Copiar" y mandame el texto.</p>
+  <textarea id="expText" style="width:100%;height:40vh;background:#0f0b07;color:#f3e7d3;border:1px solid #4a3b2a;border-radius:10px;padding:10px;font:12px/1.4 ui-monospace,Menlo,monospace"></textarea>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+    <button id="expDl" style="flex:1;min-width:140px;padding:14px;border-radius:10px;border:0;background:#c99a3f;color:#20180f;font-weight:700;font-size:16px">Descargar</button>
+    <button id="expCopy" style="flex:1;min-width:140px;padding:14px;border-radius:10px;border:1px solid #6b543b;background:transparent;color:#f3e7d3;font-weight:600;font-size:16px">Copiar</button>
+    <button id="expClose" style="flex:1;min-width:140px;padding:14px;border-radius:10px;border:1px solid #6b543b;background:transparent;color:#f3e7d3;font-weight:600;font-size:16px">Cerrar</button>
+  </div>
+</div>
+<script>
+(function(){
+  function read(k, fb){ try{ var r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; }catch(e){ return fb; } }
+  function build(){
+    var recipes = read('panBaker.recipes.v1', {});
+    var prices = read('panBaker.prices.v2', []);
+    if(!Array.isArray(prices) || prices.length === 0){
+      var old = read('panBaker.prices.v1', []);
+      if(Array.isArray(old) && old.length){
+        prices = old.map(function(p){ return { name: p.name, packageWeight: 1000, packagePrice: parseFloat(p.pricePerKg) || 0 }; });
+      }
+    }
+    var cur = localStorage.getItem('panBaker.currentRecipe.v1') || Object.keys(recipes)[0] || '';
+    return { app:'calculadora-panadero', version:2, exportedAt:new Date().toISOString(), currentName:cur, recipes:recipes, prices:prices };
+  }
+  var btn = document.getElementById('expBtn');
+  var panel = document.getElementById('expPanel');
+  var ta = document.getElementById('expText');
+  btn.addEventListener('click', function(){
+    var data = build();
+    var nR = Object.keys(data.recipes || {}).length;
+    var nP = (data.prices || []).length;
+    ta.value = JSON.stringify(data, null, 2);
+    panel.style.display = 'block';
+    if(nR === 0){ ta.value = 'No encontré recetas guardadas en este dispositivo.'; }
+    document.title = nR + ' recetas · ' + nP + ' precios';
+  });
+  document.getElementById('expClose').addEventListener('click', function(){ panel.style.display='none'; });
+  document.getElementById('expCopy').addEventListener('click', function(){
+    ta.focus(); ta.select();
+    var ok = false;
+    try{ ok = document.execCommand('copy'); }catch(e){}
+    if(!ok && navigator.clipboard){ navigator.clipboard.writeText(ta.value); ok = true; }
+    this.textContent = ok ? 'Copiado' : 'Seleccioná y copiá';
+    var b = this; setTimeout(function(){ b.textContent = 'Copiar'; }, 2000);
+  });
+  document.getElementById('expDl').addEventListener('click', function(){
+    var blob = new Blob([ta.value], { type:'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'recetas-panadero.json';
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); if(a.parentNode) a.parentNode.removeChild(a); }, 2000);
+  });
+})();
+</script>
+
 </body>
 </html>
