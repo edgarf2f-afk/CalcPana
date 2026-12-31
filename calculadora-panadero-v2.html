@@ -274,7 +274,8 @@
 #cardCost .field-wrap input{ width:100%; font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace; text-align:right; }
 .yeast-row{ display:flex; justify-content:space-between; gap:10px; align-items:center; padding:8px 0; border-bottom:1px dashed var(--line); font-size:13px; }
 .yeast-row:last-child{ border-bottom:none; }
-.yeast-row .lbl{ color:var(--muted); }
+.yeast-row .yeast-k{ color:var(--muted); }
+.yeast-k{ color:var(--muted); font-size:13px; }
 .yeast-row .val{ font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace; font-weight:600; }
 .yeast-warn{ background:rgba(162,72,44,0.12); border:1px solid rgba(162,72,44,0.35); color:var(--crust); border-radius:8px; padding:9px 11px; font-size:12.5px; line-height:1.5; margin-top:10px; }
 .yeast-ok{ color:var(--rise); font-size:12.5px; margin-top:10px; }
@@ -334,7 +335,7 @@
 
 /* ===== v2: ficha de producción ===== */
 @media print{
-  @page{ margin:14mm; }
+  @page{ size:A4; margin:10mm; }
   html, body{ background:#fff !important; color:#000 !important; padding:0 !important; margin:0 !important; }
   .wrap, .modal-overlay, .header-tools{ display:none !important; }
   .print-sheet{ display:block !important; color:#000; font-family:Georgia,'Times New Roman',serif; font-size:11.5pt; line-height:1.45; }
@@ -350,6 +351,38 @@
   .print-sheet .ps-notes{ margin-top:5mm; white-space:pre-wrap; border-top:1px dashed #666; padding-top:2mm; font-size:10pt; }
   .print-sheet .ps-foot{ margin-top:8mm; font-size:9pt; color:#444; }
 }
+
+
+/* ===== v2: etiqueta Panific para el cliente ===== */
+.label-sheet{ display:none; }
+@media print{
+  .label-sheet{ display:none !important; }
+  body.print-labels .label-sheet{ display:block !important; }
+  body.print-labels .print-sheet{ display:none !important; }
+  .lbl-table{ width:100%; border-collapse:collapse; table-layout:fixed; }
+  .lbl-table tr{ break-inside:avoid; page-break-inside:avoid; }
+  .lbl-table td.lbl{
+    width:33.33%; height:34mm; box-sizing:border-box; overflow:hidden;
+    border:0.4mm dashed #808080; padding:2.2mm 2.4mm; vertical-align:top;
+    background:#fff; color:#000;
+  }
+  .lbl-table td.lbl-empty{ border:0.4mm solid transparent; padding:2.2mm 2.4mm; }
+  .lbl-in{
+    display:flex; flex-direction:column; min-height:29mm;
+    font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+  }
+  .lbl-brand{ font-size:13pt; font-weight:800; letter-spacing:0.14em; line-height:1; }
+  .lbl-recipe{ font-size:7.4pt; font-weight:700; line-height:1.2; margin-top:1.2mm; text-transform:uppercase; }
+  .lbl-ing{ font-size:6pt; line-height:1.28; margin-top:1mm; }
+  .lbl-weight{ font-size:8pt; font-weight:700; line-height:1.2; margin-top:auto; padding-top:1mm; }
+  .lbl-foot{ font-size:5.7pt; line-height:1.25; margin-top:0.5mm; }
+  .lbl-contact{ font-size:5.7pt; line-height:1.25; }
+  .lbl-dense .lbl-brand{ font-size:11.5pt; }
+  .lbl-dense .lbl-recipe{ font-size:6.8pt; margin-top:1mm; }
+  .lbl-dense .lbl-ing{ font-size:5.3pt; line-height:1.22; margin-top:0.8mm; }
+  .lbl-dense .lbl-weight{ font-size:7.4pt; }
+  .lbl-dense .lbl-foot, .lbl-dense .lbl-contact{ font-size:5.2pt; line-height:1.2; }
+}
 </style>
 </head>
 <body>
@@ -362,6 +395,7 @@
 
     <div class="header-tools" id="headerTools"><button class="btn btn-ico" id="btnTheme" type="button" title="Cambiar entre tema claro y oscuro"><span id="themeLabel">Tema: Claro</span></button>
       <button class="btn btn-ico" id="btnPrint" type="button" title="Imprimir la ficha de producción">Ficha de producción</button>
+      <button class="btn btn-ico" id="btnLabel" type="button" title="Imprimir etiquetas para el cliente">Etiqueta</button>
       <button class="btn btn-ico" id="btnExport" type="button" title="Guardar todas las recetas y precios en un archivo">Exportar</button>
       <button class="btn btn-ico" id="btnImport" type="button" title="Cargar recetas y precios desde un archivo">Importar</button>
       <input type="file" id="importFile" accept=".json,application/json" style="display:none">
@@ -523,6 +557,7 @@
 </div>
 
 <div class="print-sheet" id="printSheet"></div>
+<div class="label-sheet" id="labelSheet"></div>
 
 <!-- ---------- Modal ---------- -->
 <div class="modal-overlay" id="modalOverlay">
@@ -1373,7 +1408,7 @@
     var ing = findYeast();
     var flour = P.totalFlourGrams();
     if(!ing){
-      box.innerHTML = '<div class="lbl">Esta receta no tiene levadura cargada.</div>' +
+      box.innerHTML = '<div class="yeast-k">Esta receta no tiene levadura cargada.</div>' +
         '<div class="yeast-actions"><button class="btn" id="btnAddYeast" type="button">+ Agregar levadura seca (0,5%)</button></div>';
       var b = $('btnAddYeast');
       if(b) b.addEventListener('click', addYeast);
@@ -1382,17 +1417,17 @@
     var kind = yeastKind(ing);
     var g = parseFloat(ing.grams) || 0;
     var pct = flour > 0 ? (g / flour) * 100 : 0;
-    var html = '<div class="yeast-row"><span class="lbl">' + (kind === 'fresca' ? 'Levadura fresca' : kind === 'seca' ? 'Levadura seca' : 'Levadura') +
+    var html = '<div class="yeast-row"><span class="yeast-k">' + (kind === 'fresca' ? 'Levadura fresca' : kind === 'seca' ? 'Levadura seca' : 'Levadura') +
       '</span><span class="val">' + grams(g) + ' · ' + P.fmt(round1(pct*100)/100) + '%</span></div>';
     var warn = '';
     if(kind === 'fresca'){
-      html += '<div class="yeast-row"><span class="lbl">Equivale a levadura seca</span><span class="val">' + grams(g * 0.33) + '</span></div>';
+      html += '<div class="yeast-row"><span class="yeast-k">Equivale a levadura seca</span><span class="val">' + grams(g * 0.33) + '</span></div>';
       if(pct > 0 && (pct < 0.5 || pct > 3)) warn = 'La levadura fresca va de 0,5% a 3% del peso de la harina. Está en ' + P.fmt(round1(pct*100)/100) + '%.';
     } else if(kind === 'seca'){
-      html += '<div class="yeast-row"><span class="lbl">Equivale a levadura fresca</span><span class="val">' + grams(g * 3) + '</span></div>';
+      html += '<div class="yeast-row"><span class="yeast-k">Equivale a levadura fresca</span><span class="val">' + grams(g * 3) + '</span></div>';
       if(pct > 0 && (pct < 0.15 || pct > 1)) warn = 'La levadura seca va de 0,15% a 1% del peso de la harina. Está en ' + P.fmt(round1(pct*100)/100) + '%.';
     } else {
-      html += '<div class="yeast-row"><span class="lbl">Tipo no reconocido</span><span class="val">—</span></div>';
+      html += '<div class="yeast-row"><span class="yeast-k">Tipo no reconocido</span><span class="val">—</span></div>';
       warn = 'No sé si esa levadura es fresca o seca. Poné "Levadura fresca" o "Levadura seca" en el nombre.';
     }
     if(warn) html += '<div class="yeast-warn">' + warn + '</div>';
@@ -1510,6 +1545,72 @@
     fr.readAsText(file);
   }
 
+
+  /* ---------- etiqueta Panific para el cliente ---------- */
+  var WA_PANIFIC = '2477-679112';
+  function defaultLabelCount(){
+    var dough = P.totalFlourGrams() + P.totalIngredientGrams();
+    var pw = pieceWeight();
+    if(pw > 0 && dough > 0) return Math.max(1, Math.round(dough / pw));
+    return 24;
+  }
+  function labelIngredients(){
+    var list = [];
+    P.state.flours.forEach(function(f){
+      if((f.name || '').trim()) list.push({ name: f.name.trim(), grams: parseFloat(f.grams) || 0 });
+    });
+    P.state.ingredients.forEach(function(i){
+      if((i.name || '').trim()) list.push({ name: i.name.trim(), grams: parseFloat(i.grams) || 0 });
+    });
+    list.sort(function(a, b){ return b.grams - a.grams; });
+    return list.map(function(x){ return x.name; }).join(', ');
+  }
+  function buildLabelSheet(count){
+    var hoy = new Date().toLocaleDateString('es-AR');
+    var receta = P.currentName || 'Panific';
+    var ings = labelIngredients();
+    var pw = pieceWeight();
+    var peso = (pw > 0) ? P.fmt(Math.round(pw)) + ' g' : '—';
+    var dense = (ings.length > 110 || receta.length > 24) ? ' lbl-dense' : '';
+    var one = '<div class="lbl-in">' +
+        '<div class="lbl-brand">PANIFIC</div>' +
+        '<div class="lbl-recipe">' + esc(receta) + '</div>' +
+        '<div class="lbl-ing">' + esc(ings) + '</div>' +
+        '<div class="lbl-weight">Peso neto: ' + peso + '</div>' +
+        '<div class="lbl-foot">Elaborado artesanalmente · ' + hoy + '</div>' +
+        '<div class="lbl-contact">Pedidos: WhatsApp ' + WA_PANIFIC + '</div>' +
+        '</div>';
+    var rows = '';
+    for(var i = 0; i < count; i += 3){
+      rows += '<tr>';
+      for(var j = 0; j < 3; j++){
+        rows += (i + j < count)
+          ? '<td class="lbl' + dense + '">' + one + '</td>'
+          : '<td class="lbl-empty"></td>';
+      }
+      rows += '</tr>';
+    }
+    $('labelSheet').innerHTML = '<table class="lbl-table">' + rows + '</table>';
+  }
+  function askLabels(){
+    P.openModal({
+      title: 'Etiquetas para el cliente',
+      message: '¿Cuántas etiquetas querés imprimir?',
+      withInput: true,
+      inputValue: String(defaultLabelCount()),
+      placeholder: 'Cantidad',
+      confirmText: 'Armar hoja'
+    }).then(function(res){
+      if(!res.ok) return;
+      var n = parseInt(String(res.value).replace(/[^0-9]/g, ''), 10);
+      if(!n || n < 1) n = 1;
+      if(n > 200) n = 200;
+      buildLabelSheet(n);
+      document.body.classList.add('print-labels');
+      setTimeout(function(){ window.print(); }, 80);
+    });
+  }
+
   /* ---------- arranque ---------- */
   var pending = false;
   function schedule(){
@@ -1542,7 +1643,13 @@
       b.addEventListener('click', function(){ setMode(b.getAttribute('data-mode')); });
     });
     $('btnApplyScale').addEventListener('click', applyScale);
-    $('btnPrint').addEventListener('click', function(){ buildPrintSheet(); setTimeout(function(){ window.print(); }, 60); });
+    $('btnPrint').addEventListener('click', function(){
+      document.body.classList.remove('print-labels');
+      buildPrintSheet();
+      setTimeout(function(){ window.print(); }, 60);
+    });
+    $('btnLabel').addEventListener('click', askLabels);
+    window.addEventListener('afterprint', function(){ document.body.classList.remove('print-labels'); });
     $('btnExport').addEventListener('click', exportAll);
     $('btnImport').addEventListener('click', function(){ $('importFile').click(); });
     $('importFile').addEventListener('change', function(e){
