@@ -1901,6 +1901,84 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       '<div class="ps-foot">Generado con la Calculadora de Panadero · ' + hoy + '</div>';
     $('printSheet').innerHTML = html;
   }
+  /* ---------- ficha de producción en PDF (funciona en el navegador del iPhone) ---------- */
+  function fichaPdf(){
+    var JsPDF = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+    if(!JsPDF){ buildPrintSheet(); setTimeout(function(){ window.print(); }, 60); return; }
+    try{
+      var st = P.state;
+      var flour = P.totalFlourGrams(), ing = P.totalIngredientGrams(), dough = flour + ing;
+      var hy = P.hydrationInfo(), t = costTotals();
+      var pw = pieceWeight(), pieces = (pw > 0 && dough > 0) ? dough / pw : 0;
+      var hoy = new Date().toLocaleDateString('es-AR');
+      var m = marginPct();
+      var doc = new JsPDF({ unit: 'mm', format: 'a4' });
+      var x = 15, W = 180, y = 18;
+
+      function txt(s, size, style, gap, xpos){
+        doc.setFont('helvetica', style || 'normal');
+        doc.setFontSize(size || 10);
+        doc.text(String(s), (xpos == null ? x : xpos), y);
+        y += (gap == null ? 5.5 : gap);
+      }
+      function rule(){
+        doc.setDrawColor(190); doc.setLineWidth(0.2);
+        doc.line(x, y - 2.5, x + W, y - 2.5);
+      }
+      function cellRow(a, b, c, d, bold){
+        doc.setFont('helvetica', bold ? 'bold' : 'normal');
+        doc.setFontSize(10);
+        doc.text(String(a), x + 2, y);
+        doc.text(String(b), x + 92, y, { align: 'right' });
+        doc.text(String(c), x + 132, y, { align: 'right' });
+        if(d != null) doc.text(String(d), x + W - 2, y, { align: 'right' });
+        y += 5.5;
+      }
+
+      txt(P.currentName || 'Receta', 15, 'bold', 6);
+      txt('Ficha de producción · ' + hoy, 9, 'normal', 8);
+      rule();
+
+      txt('Harinas (base 100%)', 11, 'bold', 6);
+      cellRow('Harina', 'Gramos', 'Costo', null, true);
+      st.flours.forEach(function(f){
+        var g = parseFloat(f.grams) || 0, c = P.costFor(f.name, g);
+        cellRow(f.name || '—', grams(g), (c === null ? '—' : money(c)), null, false);
+      });
+      y += 2; rule();
+
+      txt('Ingredientes', 11, 'bold', 6);
+      cellRow('Ingrediente', '% panadero', 'Gramos', 'Costo', true);
+      st.ingredients.forEach(function(i){
+        var g = parseFloat(i.grams) || 0, c = P.costFor(i.name, g);
+        var pc = parseFloat(i.percent) || 0;
+        cellRow(i.name || '—', P.fmt(round1(pc * 100) / 100) + '%', grams(g), (c === null ? '—' : money(c)), false);
+      });
+      y += 2; rule();
+
+      txt('Totales', 11, 'bold', 6);
+      txt('Total harinas: ' + grams(flour) + '     Masa final: ' + grams(dough) + '     Hidratación: ' + (hy.liquid > 0 ? P.fmt(round1(hy.pct * 10) / 10) + '%' : '—'), 10, 'normal', 5.5);
+      txt('Costo total: ' + (t.missing > 0 ? money(t.total) + ' (parcial, faltan ' + t.missing + ' precios)' : money(t.total)) + '     Por kilo de masa: ' + (dough > 0 ? money(dough > 0 ? t.total / (dough / 1000) : 0) : '—'), 10, 'normal', 5.5);
+      if(pieces > 0){
+        txt('Piezas: ' + Math.round(pieces) + ' de ' + grams(pw) + '     Costo por pieza: ' + money(t.total / pieces) + '     Venta +' + m + '%: ' + money((t.total / pieces) * (1 + m / 100)), 10, 'normal', 5.5);
+      }
+      if(st.notes){
+        y += 2; rule();
+        txt('Notas', 11, 'bold', 6);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
+        var lines = doc.splitTextToSize(String(st.notes), W);
+        lines.forEach(function(l){ doc.text(l, x, y); y += 5; });
+      }
+      y += 6;
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(130);
+      doc.text('Calculadora de Panadero · PANIFIC · Edgardo Ruso · ' + hoy, x, Math.min(y, 285));
+      var nombre = String(P.currentName || 'receta').replace(/[^\w\-áéíóúñÁÉÍÓÚÑ ]+/g, '').trim().replace(/\s+/g, '-');
+      doc.save('ficha-' + (nombre || 'receta') + '-' + new Date().toISOString().slice(0, 10) + '.pdf');
+    }catch(e){
+      P.openModal({ title: 'No se pudo generar el PDF', message: String(e && e.message ? e.message : e), cancelText: null, confirmText: 'Entendido' });
+    }
+  }
+
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
 
   /* ---------- exportar / importar ---------- */
@@ -2142,10 +2220,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       b.addEventListener('click', function(){ setMode(b.getAttribute('data-mode')); });
     });
     $('btnApplyScale').addEventListener('click', applyScale);
-    $('btnPrint').addEventListener('click', function(){
-      buildPrintSheet();
-      setTimeout(function(){ window.print(); }, 60);
-    });
+    $('btnPrint').addEventListener('click', function(){ fichaPdf(); });
     $('btnLabel').addEventListener('click', descargarPdf);
     $('btnExport').addEventListener('click', exportAll);
     $('btnImport').addEventListener('click', function(){ $('importFile').click(); });
